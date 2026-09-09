@@ -326,26 +326,6 @@ textarea:focus-visible {
   text-transform: uppercase;
 }
 
-.app-card-status {
-  display: inline-flex;
-  align-items: center;
-  width: fit-content;
-  margin-top: auto;
-  padding-top: 1rem;
-  color: #8a5606;
-  font-size: 0.9rem;
-  font-weight: 700;
-}
-
-.app-card-status::before {
-  width: 0.58rem;
-  height: 0.58rem;
-  margin-right: 0.42rem;
-  border-radius: 999px;
-  background: #d98a19;
-  content: "";
-}
-
 .app-card-link {
   margin-top: auto;
   align-self: flex-start;
@@ -376,11 +356,6 @@ textarea:focus-visible {
   box-shadow: 0 0.55rem 1rem rgba(15, 94, 89, 0.28);
   color: #ffffff !important;
   transform: translateY(-1px);
-}
-
-.footer-project-status {
-  color: var(--footer-link) !important;
-  cursor: default;
 }
 
 .games-section {
