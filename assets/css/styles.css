@@ -289,6 +289,21 @@ textarea:focus-visible {
   border-color: #3f72d4;
 }
 
+.app-card-media-ruris {
+  background: #ffffff;
+  border-color: #ffffff;
+}
+
+.app-card-media-ruris img {
+  object-fit: contain;
+  padding: 0.3rem;
+}
+
+.app-card-media-triate {
+  background: #5285ab;
+  border-color: #5285ab;
+}
+
 .app-card h3 {
   margin: 0;
   color: var(--text);
@@ -302,19 +317,70 @@ textarea:focus-visible {
   line-height: 1.5;
 }
 
+.app-card-type {
+  margin: 0 0 0.4rem !important;
+  color: var(--accent) !important;
+  font-size: 0.78rem !important;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.app-card-status {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  margin-top: auto;
+  padding-top: 1rem;
+  color: #8a5606;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.app-card-status::before {
+  width: 0.58rem;
+  height: 0.58rem;
+  margin-right: 0.42rem;
+  border-radius: 999px;
+  background: #d98a19;
+  content: "";
+}
+
 .app-card-link {
   margin-top: auto;
-  color: var(--accent) !important;
+  align-self: flex-start;
+  border: 1px solid var(--accent);
+  border-radius: 0.7rem;
+  background: var(--accent);
+  box-shadow: 0 0.35rem 0.75rem rgba(15, 118, 110, 0.2);
+  color: #ffffff !important;
   text-decoration: none;
   font-weight: 700;
   display: inline-flex;
   align-items: center;
-  gap: 0.35rem;
-  padding-top: 1rem;
+  gap: 0.45rem;
+  min-height: 2.75rem;
+  padding: 0.6rem 0.95rem;
 }
 
-.app-card-link:hover {
-  color: var(--accent-strong) !important;
+.app-card-link::after {
+  content: "→";
+  font-size: 1.05em;
+  line-height: 1;
+}
+
+.app-card-link:hover,
+.app-card-link:focus-visible {
+  border-color: var(--accent-strong);
+  background: var(--accent-strong);
+  box-shadow: 0 0.55rem 1rem rgba(15, 94, 89, 0.28);
+  color: #ffffff !important;
+  transform: translateY(-1px);
+}
+
+.footer-project-status {
+  color: var(--footer-link) !important;
+  cursor: default;
 }
 
 .games-section {
