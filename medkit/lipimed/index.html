@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0a4f5c">
+  <meta name="description" content="LipiMed: apoyo clínico para estratificación cardiovascular, objetivo de cLDL y orientación terapéutica.">
+  <link rel="icon" href="./assets/icon.svg" type="image/svg+xml">
+  <link rel="icon" href="./assets/favicon.png" sizes="32x32">
+  <link rel="apple-touch-icon" href="./assets/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="LipiMed">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="stylesheet" href="./assets/css/lipimed.css">
+  <title>LipiMed · CAMACO MedKit</title>
+</head>
+<body>
+  <a class="skip-link" href="#app-content">Saltar al contenido</a>
+  <header class="app-header">
+    <div class="brand app-brand"><img src="./assets/icon.svg" alt="" class="app-brand-icon"><span>LipiMed</span></div>
+    <div class="app-header-actions">
+      <button id="theme-toggle" class="header-button header-control" type="button" aria-label="Activar modo oscuro" title="Activar modo oscuro"><span class="control-icon" aria-hidden="true">◐</span><span class="control-label" id="theme-label">Modo oscuro</span></button>
+      <button id="usage-button" class="header-button header-control" type="button" aria-label="Uso y fuentes" title="Uso y fuentes"><span class="control-icon help-icon" aria-hidden="true">?</span><span class="control-label">Uso y fuentes</span></button>
+      <button id="reset-button" class="header-button header-control" type="button" aria-label="Nuevo caso" title="Nuevo caso"><span class="control-icon" aria-hidden="true">↻</span><span class="control-label">Nuevo caso</span></button>
+      <a class="header-button header-control medkit-button" href="../" aria-label="Volver a CAMACO MedKit" title="Volver a CAMACO MedKit"><span class="medkit-icon" aria-hidden="true">✚</span><span class="control-label">MedKit</span></a>
+    </div>
+  </header>
+
+  <main class="app-shell">
+    <aside id="steps-rail" class="steps-rail" aria-label="Progreso del asistente">
+      <button id="close-steps" class="close-steps" type="button" aria-label="Cerrar lista de pasos">×</button>
+      <p class="rail-title">LipiMed</p>
+      <ol id="steps-list" class="steps-list"></ol>
+    </aside>
+
+    <section class="workspace" aria-labelledby="screen-title">
+      <div class="workspace-topline">
+        <div><p id="step-kicker" class="eyebrow">VALORACIÓN CLÍNICA</p></div>
+        <button id="step-menu-button" class="compact-steps-button" type="button" aria-expanded="false" aria-controls="steps-rail">Paso 1 de 6</button>
+      </div>
+      <div id="mobile-progress" class="mobile-progress" role="progressbar" aria-label="Progreso de la valoración" aria-valuemin="0" aria-valuemax="6" aria-valuenow="0"><span id="mobile-progress-fill"></span></div>
+      <div id="app-content" class="app-content" tabindex="-1"></div>
+    </section>
+  </main>
+
+  <nav class="action-bar" aria-label="Navegación del asistente">
+    <button id="back-button" class="button button-secondary" type="button">← Anterior</button>
+    <div id="action-message" class="action-message" aria-live="polite"></div>
+    <button id="next-button" class="button button-primary" type="button">Continuar →</button>
+  </nav>
+
+  <dialog id="modal" class="modal"></dialog>
+
+  <script src="./assets/js/data.js"></script>
+  <script src="./assets/js/clinical.js"></script>
+  <script src="./assets/js/app.js"></script>
+</body>
+</html>

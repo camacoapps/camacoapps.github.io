@@ -279,6 +279,14 @@ textarea:focus-visible {
   border-color: #aed68e;
 }
 
+.app-card-media-medkit {
+  background: linear-gradient(135deg, #0f766e, #164e63);
+  border-color: #0f766e;
+  color: #ffffff;
+  font-size: 2.4rem;
+  font-weight: 700;
+}
+
 .app-card-media-centum {
   background: #95e1d3;
   border-color: #95e1d3;
@@ -675,3 +683,14 @@ textarea:focus-visible {
     transform: translateY(0);
   }
 }
+
+.contact-email {
+  margin-top: 2rem;
+  padding: clamp(1.25rem, 3vw, 2rem);
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  background: #fff;
+}
+.contact-email h3 { margin-bottom: .6rem; }
+.contact-email .contact-email-address { color: #075e57 !important; overflow-wrap: anywhere; font-size: 1.15rem; font-weight: 700; text-decoration: underline; }
+.contact-email .contact-email-address:hover { color: #053e3a !important; }

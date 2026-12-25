@@ -16,7 +16,7 @@
     <link rel="shortcut icon" type="image/x-icon" href="../favicon.ico">
     
 	<link rel="stylesheet" type="text/css" href="../all.css?2709">
-	<link rel="stylesheet" type="text/css" href="../assets/css/styles.css?v=20260215">
+	<link rel="stylesheet" type="text/css" href="../assets/css/styles.css?v=20261225b">
 	<link href='https://fonts.googleapis.com/css?family=Open+Sans:400,600,700,800&display=swap&subset=latin,latin-ext' rel='stylesheet' type='text/css'>
     <title>Contacto | Camaco Apps</title>
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=20260405b">
@@ -63,6 +63,7 @@
 						</button>
 							<div class="collapse navbar-collapse navbar-2066">
 										<ul class="site-navigation nav navbar-nav ms-auto">
+											<li class="nav-item"><a href="../medkit/" class="nav-link" target="_blank" rel="noopener noreferrer" aria-label="MedKit (se abre en otra pestaña)">MedKit</a></li>
 											<li class="nav-item"><a href="../index.html#apps-sanitarias" class="nav-link" data-i18n="nav.healthApps">Apps sanitarias</a></li>
 											<li class="nav-item"><a href="../index.html#otras-apps" class="nav-link" data-i18n="nav.otherApps">Otras apps</a></li>
 											<li class="nav-item"><a href="../centum/index.html" class="nav-link" data-i18n="nav.centum">Centum</a></li>
@@ -98,35 +99,16 @@
 						Contacto
 					</h2>
 					<p class="text-start sub-heading mb-4 p-contact-style" data-i18n="contact.subtitle">
-						No dude en ponerse en contacto con cualquiera de sus preguntas sobre nuestro producto y servicio. Responderemos lo antes posible.<br>
+						Si tienes alguna duda, una sugerencia o quieres informar de un problema con nuestras aplicaciones, escríbenos. Estaremos encantados de ayudarte.
 					</p>
 					<div class="divider-h site-divider">
 					</div>
-					<form id="contact_form" data-form-type="blocs-form" novalidate="" data-success-msg="Your message has been sent." data-fail-msg="Sorry it seems that our mail server is not responding, Sorry for the inconvenience!">
-						<input id="contact_area" type="hidden" value="apps">
-						<div class="form-group mb-3">
-							<label class="form-label label-style" data-i18n="contact.name">
-								Nombre
-							</label>
-							<input id="name" class="form-control" required="">
-						</div>
-						<div class="form-group mb-3">
-							<label class="form-label label-email-style" data-i18n="contact.email">
-								Email
-							</label>
-							<input id="email" class="form-control" type="email" data-error-validation-msg="Not a valid email address" required="">
-						</div>
-						<div class="form-group mb-3">
-							<label class="form-label label-message-style" data-i18n="contact.message">
-								Mensaje
-							</label><textarea id="message" class="form-control" rows="4" cols="50" required=""></textarea>
-						</div>
-						<div class="text-center">
-							<button class="bloc-button btn btn-lg mt-3 btn-c-6694" type="submit" data-i18n="contact.send">
-								Enviar
-							</button>
-						</div>
-					</form>
+<div class="contact-email">
+                        <h3 data-i18n="contact.emailTitle">Escríbenos por correo</h3>
+                        <p data-i18n="contact.emailIntro">Puedes escribirnos a:</p>
+                        <p><a class="contact-email-address" href="mailto:camacoapps@gmail.com">camacoapps@gmail.com</a></p>
+                        <a class="bloc-button btn btn-lg btn-c-6694" href="mailto:camacoapps@gmail.com" data-i18n="contact.emailButton">Enviar correo</a>
+                    </div>
 			</div>
 		</div>
 	</div>
@@ -188,11 +170,10 @@ window.pageTranslations = {
 		"meta.ogDescription": "Ponte en contacto con Camaco Apps para soporte y consultas.",
 		"meta.ogLocale": "es_ES",
 		"contact.title": "Contacto",
-		"contact.subtitle": "No dude en ponerse en contacto con cualquiera de sus preguntas sobre nuestro producto y servicio. Responderemos lo antes posible.",
-		"contact.name": "Nombre",
-		"contact.email": "Email",
-		"contact.message": "Mensaje",
-		"contact.send": "Enviar"
+		"contact.subtitle": "Si tienes alguna duda, una sugerencia o quieres informar de un problema con nuestras aplicaciones, escríbenos. Estaremos encantados de ayudarte.",
+		"contact.emailTitle": "Escríbenos por correo",
+		"contact.emailIntro": "Puedes escribirnos a:",
+		"contact.emailButton": "Enviar correo"
 	},
 	en: {
 		"meta.title": "Contact | Camaco Apps",
@@ -201,36 +182,13 @@ window.pageTranslations = {
 		"meta.ogDescription": "Get in touch with Camaco Apps for support and questions.",
 		"meta.ogLocale": "en_GB",
 		"contact.title": "Contact",
-		"contact.subtitle": "Feel free to contact us with any questions about our products and services. We will respond as soon as possible.",
-		"contact.name": "Name",
-		"contact.email": "Email",
-		"contact.message": "Message",
-		"contact.send": "Send"
+		"contact.subtitle": "If you have a question or suggestion, or would like to report a problem with one of our apps, please get in touch. We are happy to help.",
+		"contact.emailTitle": "Email us",
+		"contact.emailIntro": "You can reach us at:",
+		"contact.emailButton": "Send email"
 	}
 };
 
-(function () {
-	var params = new URLSearchParams(window.location.search);
-	var area = params.get("area") === "games" ? "games" : "apps";
-	var areaInput = document.getElementById("contact_area");
-	var footerContactLink = document.querySelector('a[data-i18n="footer.contact"]');
-
-	if (areaInput) {
-		areaInput.value = area;
-	}
-
-	if (footerContactLink) {
-		footerContactLink.setAttribute("href", "./index.html?area=" + area);
-	}
-
-	if (area === "games") {
-		window.pageTranslations.es["contact.subtitle"] = "Soporte de Games (Centum): escríbenos y te responderemos lo antes posible.";
-		window.pageTranslations.en["contact.subtitle"] = "Games support (Centum): contact us and we will reply as soon as possible.";
-	} else {
-		window.pageTranslations.es["contact.subtitle"] = "Soporte de Apps: escríbenos y te responderemos lo antes posible.";
-		window.pageTranslations.en["contact.subtitle"] = "Apps support: contact us and we will reply as soon as possible.";
-	}
-})();
 </script>
 <script src="../assets/js/main.js?v=20260215"></script><!-- Additional JS END -->
 

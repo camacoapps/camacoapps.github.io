@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b3b4a">
+  <meta name="description" content="CAMACO MedKit: herramientas clínicas para profesionales sanitarios.">
+  <link rel="icon" href="./assets/medkit-icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="./assets/medkit-apple-touch.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="MedKit">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="stylesheet" href="./assets/medkit.css">
+  <title>CAMACO MedKit</title>
+</head>
+<body>
+  <a class="skip-link" href="#herramientas">Saltar al contenido</a>
+  <header class="topbar">
+    <a class="brand" href="./" aria-label="CAMACO MedKit, inicio">
+      <img class="camaco-logo logo-light" src="../img/logo-camaco.png" alt="CAMACO Apps"><img class="camaco-logo logo-dark" src="./assets/camaco-blanco.png" alt="">
+      <span class="brand-divider" aria-hidden="true"></span>
+      <span class="medical-mark" aria-hidden="true">✚</span>
+      <span class="medkit-label">MEDKIT</span>
+    </a>
+    <div class="topbar-actions">
+      <button class="icon-button" id="theme-toggle" type="button" aria-label="Cambiar tema" title="Cambiar tema">◐</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero" aria-labelledby="page-title">
+      <p class="eyebrow">CAMACO APPS · USO PROFESIONAL</p>
+      <h1 id="page-title">Herramientas para la práctica clínica.</h1>
+      <p>Un espacio para herramientas clínicas de consulta, creado para profesionales sanitarios.</p>
+    </section>
+
+    <section class="tools" id="herramientas" aria-labelledby="tools-title">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">DISPONIBLE</p>
+          <h2 id="tools-title">Herramientas clínicas</h2>
+        </div>
+        <span class="tool-count">1 herramienta</span>
+      </div>
+      <div class="tool-grid" id="tool-grid"></div>
+    </section>
+
+    <aside class="usage-note" aria-label="Información de uso">
+      <span aria-hidden="true">i</span>
+      <p>Destinado exclusivamente a profesionales sanitarios. Es una ayuda para la toma de decisiones y no sustituye el juicio clínico, las guías vigentes ni las fichas técnicas.</p>
+    </aside>
+  </main>
+
+  <footer>
+    <span>CAMACO MedKit · <span id="year"></span></span>
+    <a href="../">CAMACO Apps</a>
+    <a href="./contacto/">Contacto</a>
+    <a href="./politica-de-uso/">Política de uso</a>
+  </footer>
+  <script src="./assets/medkit.js"></script>
+</body>
+</html>
