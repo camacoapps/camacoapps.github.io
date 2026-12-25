@@ -1,6 +1,6 @@
 # LipiMed — referencias clínicas y alcance
 
-**Versión clínica:** 0.5.0  
+**Versión clínica:** 0.6.0
 **Última revisión documental:** 26 de diciembre de 2026  
 **Ámbito:** apoyo a la decisión clínica para profesionales sanitarios. El contenido no sustituye el juicio clínico, las guías vigentes, la indicación autorizada ni la ficha técnica individual.
 
@@ -66,7 +66,7 @@ La TFGe numérica, edad, sexo, presión sistólica y colesterol total sin tratar
 
 Las contraindicaciones declaradas bloquean únicamente los grupos y dosis contemplados por las reglas implementadas; el resto no debe interpretarse como una relación de tratamientos seguros. La miopatía activa se trata de forma conservadora como motivo para no iniciar estatinas hasta su valoración. Algunas situaciones declaradas bloquean rosuvastatina de 40 mg y la insuficiencia renal grave declarada bloquea todas sus dosis; la ficha usa aclaramiento de creatinina, que no se identifica automáticamente con la TFGe. Véanse las fichas CIMA de [rosuvastatina](https://cima.aemps.es/cima/dochtml/ft/77697/FT_77697.html), [simvastatina](https://cima.aemps.es/cima/dochtml/ft/64249/FT_64249.html) y [atorvastatina](https://cima.aemps.es/cima/dochtml/ft/76512/FichaTecnica_76512.html).
 
-El comprobador incluye una selección limitada de pares revisados en fichas AEMPS/CIMA. Los niveles de colores son una presentación orientativa de esas recomendaciones, no una clasificación oficial de AEMPS. No cubre todos los medicamentos, dosis, formulaciones ni combinaciones; los pares ausentes se señalan como «No evaluada», nunca como seguros. Una interacción marcada como contraindicada, o una dosis que supera el límite recogido, oculta la posología afectada. La evaluación clínica y la revisión de las fichas vigentes y de una base completa siguen siendo necesarias. La ficha de [ezetimiba](https://cima.aemps.es/cima/dochtml/ft/91394/FT_91394.html) respalda la separación de colestiramina y la vigilancia con cumarínicos y ciclosporina; la de [ácido bempedoico](https://cima.aemps.es/cima/dochtml/ft/1201425002/FT_1201425002.html) recoge precauciones con fibratos.
+El comprobador de cada posología incluye una selección limitada de pares descritos en fichas AEMPS/CIMA. En combinaciones se presentan las fichas de sus componentes; también debe consultarse la ficha de la combinación concreta. Los niveles de colores son una presentación orientativa de esas recomendaciones, no una clasificación oficial de AEMPS. No cubre todos los medicamentos, dosis, formulaciones ni combinaciones; que un par no aparezca no implica que sea seguro. Una interacción marcada como contraindicada, o una dosis que supera el límite recogido, oculta la posología afectada. La evaluación clínica y la revisión de las fichas vigentes y de una base completa siguen siendo necesarias. La ficha de [ezetimiba](https://cima.aemps.es/cima/dochtml/ft/91394/FT_91394.html) respalda la separación de colestiramina y la vigilancia con cumarínicos y ciclosporina; la de [ácido bempedoico](https://cima.aemps.es/cima/dochtml/ft/1201425002/FT_1201425002.html) recoge precauciones con fibratos. La ficha de [evolocumab](https://cima.aemps.es/cima/dochtml/ft/1151016002/FT_1151016002.html) señala las limitaciones de los estudios de interacción.
 
 ## Inclusión, exclusión y límites
 

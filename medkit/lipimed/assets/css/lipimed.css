@@ -79,6 +79,8 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible { 
 .choice.field-invalid { border:2px solid #c3243c; background:var(--red-soft); }
 .safety-info-row { display:flex; align-items:center; gap:.3rem; }.safety-info-row .safety-checkbox { flex:1; }
 .strategy-alert { margin:.85rem 0; border-left-width:5px; font-size:.86rem; }.interaction-button { margin-top:1rem; }
+.dose-actions { display:flex; flex-direction:column; align-items:flex-start; }.interaction-dose-button { color:#fff; background:#a82032; }.interaction-dose-button:hover { color:#fff; background:#811625; }
+@media(max-width:560px) { .dose-actions { align-items:stretch; } }
 .interaction-list { display:grid; gap:.8rem; margin:1rem 0; }.interaction-row { padding:.65rem; border:1px solid var(--line); border-radius:.7rem; }.interaction-result { margin:.4rem 0; padding:.65rem; border-left:5px solid #64748b; border-radius:.4rem; background:var(--surface-soft); font-size:.83rem; }.interaction-result p { margin:.25rem 0; }.interaction-result a { font-weight:700; }.interaction-sin-relevancia { border-color:#21835b; }.interaction-leve { border-color:#76a641; }.interaction-moderada { border-color:#d19a19; }.interaction-ajuste { border-color:#d57111; }.interaction-grave { border-color:#c94c27; }.interaction-contraindicada { border-color:#b51d37; background:var(--red-soft); }.interaction-no-evaluada { border-color:#6e7c84; }
 .close-steps, .mobile-progress { display:none; }
 @media(max-width:850px) {

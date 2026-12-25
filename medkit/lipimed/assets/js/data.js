@@ -2,7 +2,7 @@
   "use strict";
 
   root.LipiMedData = {
-    clinicalVersion: "0.5.0",
+    clinicalVersion: "0.6.0",
     clinicalReview: "26-12-2026",
     references: {
       sec2025: "SEC. Actualización 2025 de la Guía ESC 2019 sobre el manejo de las dislipemias.",
@@ -162,4 +162,99 @@
       }
     ]
   };
+
+  // Interacciones resumidas de las secciones 4.3–4.5 de las fichas enlazadas.
+  // La severidad es una clasificación editorial; no implica una clasificación oficial de AEMPS.
+  var d = root.LipiMedData;
+  var sources = {
+    prav: "https://cima.aemps.es/cima/dochtml/ft/69792/FichaTecnica_69792.html",
+    pravInr: "https://cima.aemps.es/cima/dochtml/ft/81468/FT_81468.html",
+    simva: "https://cima.aemps.es/cima/dochtml/ft/64249/FT_64249.html",
+    ator: "https://cima.aemps.es/cima/dochtml/ft/76512/FichaTecnica_76512.html",
+    rosu: "https://cima.aemps.es/cima/dochtml/ft/77697/FT_77697.html",
+    eze: "https://cima.aemps.es/cima/dochtml/ft/91394/FT_91394.html",
+    bemp: "https://cima.aemps.es/cima/dochtml/ft/1201425002/FT_1201425002.html",
+    evo: "https://cima.aemps.es/cima/dochtml/ft/1151016002/FT_1151016002.html"
+  };
+  [
+    ["ketoconazol","Ketoconazol"], ["posaconazol","Posaconazol"], ["voriconazol","Voriconazol"],
+    ["eritromicina","Eritromicina"], ["telitromicina","Telitromicina"], ["proteasa-vih","Algunos inhibidores de la proteasa del VIH"],
+    ["telaprevir","Telaprevir"], ["nefazodona","Nefazodona"], ["cobicistat","Medicamentos que contienen cobicistat"], ["danazol","Danazol"],
+    ["amlodipino","Amlodipino"], ["verapamilo","Verapamilo"], ["elbasvir-grazoprevir","Elbasvir/grazoprevir"], ["letermovir","Letermovir"],
+    ["fenofibrato","Fenofibrato"], ["otros-fibratos","Otros fibratos, excepto fenofibrato y gemfibrozilo"], ["niacina","Niacina a dosis hipolipemiantes (≥1 g/día)"],
+    ["fluconazol","Fluconazol"], ["ribociclib","Ribociclib"], ["palbociclib","Palbociclib"], ["daptomicina","Daptomicina"],
+    ["lomitapida","Lomitapida"], ["ticagrelor","Ticagrelor"], ["digoxina","Digoxina"], ["colestipol","Colestipol"],
+    ["hiperico","Hierba de San Juan"], ["efavirenz","Efavirenz"], ["anticonceptivos","Anticonceptivos orales"],
+    ["sofos-velpa-voxi","Sofosbuvir/velpatasvir/voxilaprevir"], ["atazanavir-ritonavir","Atazanavir/ritonavir"],
+    ["inhibidores-transporte","Darolutamida, regorafenib, roxadustat o momelotinib"],
+    ["clopidogrel","Clopidogrel"], ["leflunomida","Leflunomida o teriflunomida"], ["probenecid","Probenecid"],
+    ["metformina","Metformina"], ["ezetimiba","Ezetimiba"], ["estatinas","Estatinas concomitantes"], ["estatinas-no-simva","Atorvastatina, pravastatina o rosuvastatina concomitante"],
+    ["oatp-sustratos","Bosentán, fimasartán, asunaprevir, glecaprevir, grazoprevir o voxilaprevir"],
+    ["otros-eze","Dapsona, dextrometorfano, glipizida, tolbutamida, midazolam o cimetidina"]
+  ].forEach(function (item) { d.interactionDrugs.push({id:item[0], label:item[1]}); });
+  function add(ingredient, drug, severity, advice, source, maxDose, limitSeverity) {
+    var entry = {ingredient:ingredient, drug:drug, severity:severity, advice:advice, source:sources[source]};
+    if (maxDose) entry.maxDose = maxDose;
+    if (limitSeverity) entry.limitSeverity = limitSeverity;
+    d.interactionRules.push(entry);
+  }
+  ["ketoconazol","posaconazol","voriconazol","eritromicina","telitromicina","proteasa-vih","telaprevir","nefazodona","cobicistat","danazol"].forEach(function (id) {
+    add("Simvastatina", id, "contraindicada", "No administrar conjuntamente por riesgo de miopatía; si es imprescindible el inhibidor, revisar suspensión temporal y ficha técnica.", "simva");
+  });
+  ["amlodipino","verapamilo","elbasvir-grazoprevir"].forEach(function (id) { add("Simvastatina", id, "ajuste", "No superar 20 mg/día de simvastatina; revisar riesgo muscular y ficha técnica.", "simva", 20); });
+  add("Simvastatina","otros-fibratos","ajuste","No superar 10 mg/día de simvastatina; revisar riesgo de miopatía.","simva",10);
+  add("Simvastatina","fenofibrato","moderada","Ambos pueden producir miopatía; valorar beneficio y vigilancia clínica.","simva");
+  add("Simvastatina","niacina","moderada","Riesgo muscular; en pacientes asiáticos la ficha desaconseja la asociación a dosis hipolipemiantes.","simva");
+  ["fluconazol","ribociclib","palbociclib","daptomicina"].forEach(function (id) { add("Simvastatina",id,"grave","Riesgo de miopatía o rabdomiólisis; revisar alternativas y la recomendación específica de la ficha técnica.","simva"); });
+  add("Simvastatina","lomitapida","ajuste","En hipercolesterolemia familiar homocigótica, no superar 40 mg/día de simvastatina.","simva");
+  add("Simvastatina","ticagrelor","ajuste","No se recomiendan dosis de simvastatina superiores a 40 mg/día.","simva");
+
+  ["ketoconazol","posaconazol","voriconazol","telitromicina","ciclosporina"].forEach(function (id) { add("Atorvastatina",id,"grave","Evitar si es posible; si es imprescindible, revisar dosis y monitorizar toxicidad muscular según ficha técnica.","ator"); });
+  add("Atorvastatina","proteasa-vih","ajuste","El efecto y las recomendaciones varían según el antiviral y su combinación; consultar la tabla de la ficha y vigilar toxicidad muscular.","ator");
+  ["eritromicina","diltiazem","verapamilo","fluconazol","colchicina","daptomicina"].forEach(function (id) { add("Atorvastatina",id,"moderada","Valorar riesgo muscular, dosis y seguimiento clínico según la ficha técnica.","ator"); });
+  ["fenofibrato","otros-fibratos"].forEach(function (id) { add("Atorvastatina",id,"moderada","Si no puede evitarse la asociación, utilizar la dosis más baja posible de atorvastatina y vigilar toxicidad muscular.","ator"); });
+  add("Atorvastatina","fusidico","grave","Si se precisa ácido fusídico sistémico, suspender la estatina durante el tratamiento y revisar la reintroducción.","ator");
+  add("Atorvastatina","rifampicina","ajuste","Si no puede evitarse la asociación, administrar simultáneamente y monitorizar eficacia.","ator");
+  add("Atorvastatina","cumarinas","moderada","Controlar tiempo de protrombina o INR al inicio, cambio de dosis y suspensión.","ator");
+  add("Atorvastatina","digoxina","moderada","Monitorizar al paciente por el ligero aumento de exposición a digoxina.","ator");
+  add("Atorvastatina","ezetimiba","moderada","La ficha recomienda monitorización clínica por el posible aumento del riesgo de acontecimientos musculares.","ator");
+  add("Atorvastatina","anticonceptivos","moderada","En el estudio aumentó la exposición a noretindrona y etinilestradiol; revisar la ficha y las circunstancias individuales.","ator");
+  add("Atorvastatina","antiacidos","leve","La ficha describe menor exposición a atorvastatina con hidróxidos de aluminio y magnesio, sin recomendación específica.","ator");
+  ["hiperico","efavirenz"].forEach(function (id) { add("Atorvastatina",id,"moderada","Puede reducir la concentración de atorvastatina; valorar seguimiento de eficacia.","ator"); });
+  ["letermovir","elbasvir-grazoprevir"].forEach(function (id) { add("Atorvastatina",id,"ajuste","No superar 20 mg/día de atorvastatina; revisar la asociación concreta y la ficha técnica.","ator",20); });
+  add("Atorvastatina","colestipol","leve","La concentración de atorvastatina disminuyó; la ficha describe mayor efecto lipídico con la combinación.","ator");
+
+  add("Pravastatina","fusidico","grave","Si se necesita ácido fusídico sistémico, suspender pravastatina durante el tratamiento y revisar el intervalo de reintroducción.","prav");
+  ["gemfibrozilo","fenofibrato","otros-fibratos"].forEach(function (id) { add("Pravastatina",id,"grave","Evitar generalmente la combinación; si es necesaria, controlar síntomas musculares y CK.","prav"); });
+  ["colestiramina","colestipol"].forEach(function (id) { add("Pravastatina",id,"ajuste","Administrar pravastatina una hora antes o al menos cuatro horas después de la resina, según ficha.","prav"); });
+  add("Pravastatina","ciclosporina","ajuste","La exposición aumenta; la ficha recomienda iniciar con 20 mg/día y ajustar con vigilancia clínica y bioquímica.","prav");
+  ["claritromicina","eritromicina"].forEach(function (id) { add("Pravastatina",id,"moderada","Precaución especial y vigilancia de síntomas musculares.","prav"); });
+  add("Pravastatina","cumarinas","moderada","Puede variar el INR al iniciar o cambiar dosis; vigilar según ficha técnica del producto.","pravInr");
+  add("Pravastatina","antiacidos","sin-relevancia","La ficha no observó diferencias significativas en biodisponibilidad en el estudio con el antiácido una hora antes de pravastatina.","prav");
+
+  add("Rosuvastatina","sofos-velpa-voxi","contraindicada","No administrar conjuntamente por el aumento de exposición y riesgo muscular.","rosu");
+  add("Rosuvastatina","fenofibrato","moderada","Puede haber riesgo muscular; rosuvastatina 40 mg está contraindicada con fibratos.","rosu",20,"contraindicada");
+  add("Rosuvastatina","otros-fibratos","moderada","Aumenta el riesgo muscular; rosuvastatina 40 mg está contraindicada con fibratos.","rosu",20,"contraindicada");
+  add("Rosuvastatina","fusidico","grave","Si se precisa ácido fusídico sistémico, suspender la estatina y revisar el intervalo de reintroducción.","rosu");
+  add("Rosuvastatina","atazanavir-ritonavir","ajuste","La ficha pone como ejemplo una dosis máxima de rosuvastatina de 10 mg/día; confirmar la pauta concreta.","rosu",10);
+  ["glecaprevir","elbasvir-grazoprevir","inhibidores-transporte","proteasa-vih","clopidogrel","leflunomida","ticagrelor"].forEach(function (id) { add("Rosuvastatina",id,"ajuste","Puede aumentar la exposición y el riesgo muscular; revisar dosis inicial, límite y seguimiento específicos en la ficha.","rosu"); });
+  add("Rosuvastatina","niacina","moderada","Las dosis hipolipemiantes pueden aumentar el riesgo de miopatía; valorar vigilancia.","rosu");
+  add("Rosuvastatina","ezetimiba","moderada","No se puede descartar interacción farmacodinámica en forma de reacciones adversas; vigilar tolerancia muscular.","rosu");
+  add("Rosuvastatina","eritromicina","moderada","Puede disminuir la exposición a rosuvastatina; valorar relevancia clínica y seguimiento.","rosu");
+  var gem = d.interactionRules.find(function (rule) { return rule.ingredient === "Rosuvastatina" && rule.drug === "gemfibrozilo"; });
+  if (gem) gem.limitSeverity = "contraindicada";
+
+  ["fenofibrato","gemfibrozilo"].forEach(function (id) { add("Ezetimiba",id,"moderada","La seguridad con fibratos no está establecida; valorar riesgo biliar y revisar la ficha.","eze"); });
+  add("Ezetimiba","estatinas","moderada","No se observaron interacciones farmacocinéticas importantes; valorar el riesgo muscular y la ficha de la estatina asociada.","eze");
+  ["digoxina","otros-eze"].forEach(function (id) { add("Ezetimiba",id,"sin-relevancia","El estudio citado no observó un efecto farmacocinético clínicamente importante para los fármacos indicados.","eze"); });
+  add("Ezetimiba","anticonceptivos","sin-relevancia","El estudio citado no observó un efecto farmacocinético clínicamente importante con etinilestradiol y levonorgestrel.","eze");
+
+  add("Ácido bempedoico","fenofibrato","moderada","Vigilar triglicéridos y cHDL a las cuatro semanas y periódicamente durante la asociación con fibratos.","bemp");
+  add("Ácido bempedoico","estatinas-no-simva","moderada","Puede aumentar la exposición de estas estatinas; vigilar toxicidad muscular y revisar dosis.","bemp");
+  add("Ácido bempedoico","oatp-sustratos","moderada","Puede aumentar la concentración de estos sustratos; revisar la ficha de ambos tratamientos.","bemp");
+  add("Ácido bempedoico","probenecid","sin-relevancia","La ficha no considera clínicamente significativos los cambios observados ni modifica la posología.","bemp");
+  add("Ácido bempedoico","ezetimiba","sin-relevancia","La ficha no considera clínicamente significativos los cambios observados ni modifica la posología.","bemp");
+  add("Ácido bempedoico","metformina","sin-relevancia","La ficha no observó un efecto farmacocinético ni farmacodinámico en el estudio citado.","bemp");
+  add("Ácido bempedoico","anticonceptivos","sin-relevancia","La ficha no observó un efecto farmacocinético en el estudio con noretisterona y etinilestradiol.","bemp");
+  add("Evolocumab","estatinas","sin-relevancia","En los ensayos, el cambio de aclaramiento no afectó al efecto lipídico; no se exige ajustar la dosis de estatina por esa asociación.","evo");
 })(typeof window !== "undefined" ? window : globalThis);
