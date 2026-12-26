@@ -1,7 +1,7 @@
 {
   "name": "LipiMed · CAMACO MedKit",
   "short_name": "LipiMed",
-  "id": "./",
+  "id": "/medkit/lipimed/",
   "scope": "./",
   "start_url": "./",
   "display": "standalone",

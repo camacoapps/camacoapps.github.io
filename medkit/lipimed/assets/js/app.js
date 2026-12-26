@@ -480,7 +480,6 @@
   var savedTheme; try { savedTheme = localStorage.getItem("camaco-medkit-theme"); } catch (e) {}
   setTheme(savedTheme || (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"));
   try { history.replaceState({ lipiStep: state.step }, "", "#paso-1"); } catch (error) {}
-  if ("serviceWorker" in navigator) { window.addEventListener("load", function () { navigator.serviceWorker.register("../sw.js").catch(function () {}); }); }
   render();
   if (openUsageOnLoad) openUsage(true);
 })();

@@ -1,7 +1,7 @@
 {
   "name": "CAMACO MedKit",
   "short_name": "MedKit",
-  "id": "./",
+  "id": "/medkit/",
   "scope": "./",
   "start_url": "./",
   "display": "standalone",

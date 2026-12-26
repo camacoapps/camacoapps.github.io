@@ -1,0 +1,18 @@
+.pwa-install { position:fixed; inset:auto 0 0; width:min(100%, 560px); max-width:none; max-height:min(90vh, 720px); margin:0 auto; padding:0; border:0; border-radius:1.25rem 1.25rem 0 0; color:var(--ink, #142e36); background:var(--surface, #fff); box-shadow:0 -12px 45px rgba(0,0,0,.22); }
+.pwa-install::backdrop { background:rgba(8,28,33,.52); }
+.pwa-install-sheet { position:relative; padding:1rem 1.3rem calc(1.3rem + env(safe-area-inset-bottom)); }
+.pwa-install-handle { width:2.6rem; height:.25rem; margin:0 auto 1.15rem; border-radius:1rem; background:var(--line, #d3e2e0); }
+.pwa-install-close { position:absolute; top:.75rem; right:.85rem; width:2.5rem; height:2.5rem; border:0; border-radius:50%; color:var(--ink, #142e36); background:transparent; font-size:1.7rem; cursor:pointer; }
+.pwa-install-heading { display:flex; align-items:center; gap:1rem; padding-right:2.5rem; }
+.pwa-install-icon { flex:none; width:4rem; height:4rem; border-radius:1rem; }
+.pwa-install-kicker { margin:0 0 .25rem; color:var(--teal, #087c72); font-size:.72rem; font-weight:800; letter-spacing:.09em; }
+.pwa-install h2 { margin:0; font-size:1.3rem; line-height:1.2; }
+.pwa-install #pwa-install-description { margin:1.15rem 0 .55rem; }
+.pwa-install-instructions { margin:0; color:var(--muted, #60767d); line-height:1.5; }
+.pwa-install-actions { display:grid; gap:.55rem; margin-top:1.2rem; }
+.pwa-install-actions button { min-height:2.8rem; padding:.65rem 1rem; border:1px solid var(--line, #d3e2e0); border-radius:.7rem; font:inherit; font-weight:700; cursor:pointer; }
+.pwa-install-actions .pwa-install-primary { border-color:#087c72; color:#fff; background:#087c72; }
+.pwa-install-actions .pwa-install-later, .pwa-install-actions .pwa-install-never { color:var(--ink, #142e36); background:var(--surface, #fff); }
+.pwa-install-actions .pwa-install-never { border-color:transparent; font-size:.85rem; }
+.pwa-install button:focus-visible { outline:3px solid var(--focus, #046dca); outline-offset:2px; }
+@media (prefers-reduced-motion:no-preference) { .pwa-install[open] { animation:pwa-sheet-up .28s ease-out both; } @keyframes pwa-sheet-up { from { opacity:.5; transform:translateY(2rem); } to { opacity:1; transform:translateY(0); } } }
