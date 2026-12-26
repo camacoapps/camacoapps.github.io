@@ -20,7 +20,7 @@
     { title: "Contraindicaciones", kicker: "05 · SEGURIDAD" },
     { title: "Opciones", kicker: "06 · ORIENTACIÓN" }
   ];
-  var state = { step: -1, data: { diabetesType: "", currentTreatment: "unknown", scoreRegion: "low", egfrBand:"ge60" }, selectedStrategy: null };
+  var state = { step: -1, data: { diabetesType: "", currentTreatment: "unknown", currentPcsk9:"none", scoreRegion: "low", egfrBand:"ge60" }, selectedStrategy: null };
   var openUsageOnLoad = window.location.hash === "#uso";
 
   function yes(value) { return value === "yes" || value === true || value === "true"; }
@@ -29,6 +29,7 @@
   function value(name) { return escaped(state.data[name]); }
   function checked(name, option) { return state.data[name] === option ? " checked" : ""; }
   function selected(name, option) { return state.data[name] === option ? " selected" : ""; }
+  var riskRanks = {low:1, moderate:2, high:3, veryHigh:4, extreme:5};
   function risk() { return clinical.classifyRisk(state.data); }
   function assessment() { return clinical.ldlAssessment(state.data, risk()); }
   function treatmentSafetyComplete() {
@@ -37,8 +38,11 @@
   function safetyCheck(name, label) { return '<label class="safety-checkbox"><input type="checkbox" data-field="' + name + '"' + (state.data[name] ? ' checked' : '') + '><span>' + label + '</span></label>'; }
   function infoButton(topic, label) { return '<button class="info-button" type="button" data-action="open-info" data-topic="' + topic + '" aria-label="Información: ' + label + '" title="' + label + '">i</button>'; }
   function title(text, description) { return '<div class="screen-heading"><h1 id="screen-title">' + text + '</h1><p>' + description + '</p></div>'; }
-  function selectField(name, label, options, hint) {
-    return '<label class="field"><span>' + label + '</span><select data-field="' + name + '"><option value="">Seleccionar…</option>' + options.map(function (item) { return '<option value="' + item[0] + '"' + selected(name, item[0]) + '>' + item[1] + '</option>'; }).join("") + '</select>' + (hint ? '<small class="field-hint">' + hint + '</small>' : "") + '</label>';
+  function selectField(name, label, options, hint, required) {
+    return '<label class="field"><span>' + label + (required ? ' <b aria-label="obligatorio">*</b>' : '') + '</span><select data-field="' + name + '"' + (required ? ' required' : '') + '><option value="">Seleccionar…</option>' + options.map(function (item) { return '<option value="' + item[0] + '"' + selected(name, item[0]) + '>' + item[1] + '</option>'; }).join("") + '</select>' + (hint ? '<small class="field-hint">' + hint + '</small>' : "") + '</label>';
+  }
+  function selectFieldWithInfo(name, label, options, topic) {
+    return '<div class="field-with-info">' + selectField(name, label, options) + infoButton(topic, label) + '</div>';
   }
   function numberField(name, label, unit, hint, required) {
     return '<label class="field"><span>' + label + (required ? ' <b aria-label="obligatorio">*</b>' : '') + '</span><span class="input-with-unit"><input data-field="' + name + '" inputmode="decimal" type="number" min="0" step="any" value="' + value(name) + '"' + (required ? ' required' : '') + '><span class="input-unit">' + unit + '</span></span>' + (hint ? '<small class="field-hint">' + hint + '</small>' : "") + '</label>';
@@ -68,7 +72,7 @@
     var treated = state.data.currentTreatment === "treated";
     var doses = {Pravastatina:[10,20,40],Simvastatina:[10,20,40],Atorvastatina:[10,20,40,80],Rosuvastatina:[5,10,20,40]};
     var statin = state.data.currentStatin;
-    var regimen = treated ? '<section class="card"><h2>Tratamiento actual</h2><p class="card-muted">Marque los principios activos que recibe; indique cada componente de las combinaciones.</p><div class="form-grid">' + selectField("currentStatin", "Estatina actual", [["none","No recibe estatina"],["Pravastatina","Pravastatina"],["Simvastatina","Simvastatina"],["Atorvastatina","Atorvastatina"],["Rosuvastatina","Rosuvastatina"],["other","Otra estatina"]]) + (doses[statin] ? selectField("currentStatinDose", "Dosis diaria de " + statin, doses[statin].map(function(n) { return [String(n), n + " mg / 24 h · " + clinical.statinIntensity(statin,n)]; })) : statin === "other" ? '<label class="field"><span>Estatina y dosis</span><input type="text" data-field="currentStatinOther" value="' + value("currentStatinOther") + '"></label>' : '') + selectField("currentPcsk9", "Anticuerpo anti-PCSK9", [["none","No recibe"],["evo140","Evolocumab 140 mg cada 2 semanas"],["evo420","Evolocumab 420 mg una vez al mes"],["ali75","Alirocumab 75 mg cada 2 semanas"],["ali150","Alirocumab 150 mg cada 2 semanas"],["ali300","Alirocumab 300 mg cada 4 semanas"],["other","Otro régimen / desconocido"]]) + '</div>' + (state.data.currentPcsk9 === "other" ? '<label class="field"><span>Anticuerpo anti-PCSK9 y posología</span><input type="text" data-field="currentPcsk9Other" value="' + value("currentPcsk9Other") + '"></label>' : '') + safetyCheck("currentEzetimibe", "Ezetimiba 10 mg / 24 h") + safetyCheck("currentBempedoic", "Ácido bempedoico 180 mg / 24 h") + safetyCheck("currentInclisiran", "Inclisirán 284 mg: inicio, 3 meses y después cada 6 meses") + safetyCheck("currentOther", "Otro hipolipemiante o dosis no recogida") + (yes(state.data.currentOther) ? '<label class="field"><span>Especifique tratamiento y posología</span><input type="text" data-field="currentOtherText" value="' + value("currentOtherText") + '"></label>' : '') + '<div class="form-grid" style="margin-top:1rem">' + selectField("adherence", "¿Adherencia adecuada?", [["yes","Sí"],["no","No"],["unknown","Desconocida"]]) + selectField("treatmentStable", "¿Han transcurrido al menos 4–6 semanas desde el inicio o ajuste?", [["yes","Sí"],["no","No"],["unknown","Desconocido"]]) + selectField("statinTolerance", "Tolerancia a estatinas", [["none","Sin intolerancia conocida"],["partial","Intolerancia parcial"],["complete","Intolerancia completa"],["unknown","No valorada"]]) + (statin && statin !== "none" ? selectField("maxTolerated", "¿Estatina a dosis máxima tolerada?", [["yes","Sí"],["no","No"],["unknown","No valorada"]]) : '') + '</div>' + (state.data.maxTolerated === "yes" || ["partial","complete"].includes(state.data.statinTolerance) ? '<label class="field" style="margin-top:1rem"><span>Motivo o tratamientos probados, si se conoce</span><input type="text" data-field="statinLimitReason" value="' + value("statinLimitReason") + '"></label>' : '') + '</section>' : '';
+    var regimen = treated ? '<section class="card"><h2>Tratamiento actual</h2><p class="card-muted">Marque los principios activos que recibe; indique cada componente de las combinaciones.</p><div class="form-grid">' + selectField("currentStatin", "Estatina actual", [["none","No recibe estatina"],["Pravastatina","Pravastatina"],["Simvastatina","Simvastatina"],["Atorvastatina","Atorvastatina"],["Rosuvastatina","Rosuvastatina"],["other","Otra estatina"]]) + (doses[statin] ? selectField("currentStatinDose", "Dosis diaria de " + statin, doses[statin].map(function(n) { return [String(n), n + " mg / 24 h · " + clinical.statinIntensity(statin,n)]; }), "Si la pauta no es diaria, seleccione «Otra estatina» y especifique la frecuencia.", true) : statin === "other" ? '<label class="field"><span>Nombre de la estatina <b aria-label="obligatorio">*</b></span><input type="text" data-field="currentStatinOther" value="' + value("currentStatinOther") + '" required></label>' + numberField("currentStatinOtherDose", "Dosis por toma", "mg", "Indique la dosis que recibe en cada toma.", true) + '<label class="field"><span>Frecuencia de administración</span><input type="text" data-field="currentStatinOtherFrequency" value="' + value("currentStatinOtherFrequency") + '" placeholder="Por ejemplo, cada 24 h"></label>' : '') + selectField("currentPcsk9", "Anticuerpo anti-PCSK9", [["none","No recibe"],["evo140","Evolocumab 140 mg cada 2 semanas"],["evo420","Evolocumab 420 mg una vez al mes"],["ali75","Alirocumab 75 mg cada 2 semanas"],["ali150","Alirocumab 150 mg cada 2 semanas"],["ali300","Alirocumab 300 mg cada 4 semanas"],["other","Otro régimen / desconocido"]]) + '</div>' + (state.data.currentPcsk9 === "other" ? '<label class="field"><span>Anticuerpo anti-PCSK9 y posología</span><input type="text" data-field="currentPcsk9Other" value="' + value("currentPcsk9Other") + '"></label>' : '') + safetyCheck("currentEzetimibe", "Ezetimiba 10 mg / 24 h") + safetyCheck("currentBempedoic", "Ácido bempedoico 180 mg / 24 h") + safetyCheck("currentInclisiran", "Inclisirán 284 mg: inicio, 3 meses y después cada 6 meses") + safetyCheck("currentOther", "Otro hipolipemiante o dosis no recogida") + (yes(state.data.currentOther) ? '<label class="field"><span>Especifique tratamiento y posología</span><input type="text" data-field="currentOtherText" value="' + value("currentOtherText") + '"></label>' : '') + '<div class="form-grid" style="margin-top:1rem">' + selectFieldWithInfo("adherence", "¿Adherencia adecuada?", [["yes","Sí"],["no","No"],["unknown","Desconocida"]], "adherence") + selectFieldWithInfo("treatmentStable", "¿Han transcurrido al menos 4–6 semanas desde el inicio o ajuste?", [["yes","Sí"],["no","No"],["unknown","Desconocido"]], "treatment-stable") + selectFieldWithInfo("statinTolerance", "Tolerancia a estatinas", [["none","Sin intolerancia conocida"],["partial","Intolerancia parcial"],["complete","Intolerancia completa"],["unknown","No valorada"]], "statin-tolerance") + (statin && statin !== "none" ? selectFieldWithInfo("maxTolerated", "¿Estatina a dosis máxima tolerada?", [["yes","Sí"],["no","No"],["unknown","No valorada"]], "max-tolerated") : '') + '</div>' + (state.data.maxTolerated === "yes" || ["partial","complete"].includes(state.data.statinTolerance) ? '<label class="field" style="margin-top:1rem"><span>Motivo o tratamientos probados, si se conoce</span><input type="text" data-field="statinLimitReason" value="' + value("statinLimitReason") + '"></label>' : '') + '</section>' : '';
     return title("Perfil lipídico esencial", "Introduzca los valores y el tratamiento actual para orientar la valoración.") +
       '<section class="card"><h2>¿Recibe actualmente tratamiento hipolipemiante?</h2><div class="choice-grid">' + radio("currentTreatment", "none", "No", "Sin tratamiento hipolipemiante actual") + radio("currentTreatment", "treated", "Sí", "Indicar fármacos y posología") + '</div></section>' + regimen +
       '<section class="card">' + (treated ? safetyCheck("baselineUnknown", "Se desconoce el cLDL basal previo al tratamiento") : '') + '<div class="form-grid">' + numberField("ldlCurrent", "cLDL actual", "mg/dL", "Valor medido o informado por el laboratorio.", true) + (treated && yes(state.data.baselineUnknown) ? '<p class="field-hint">No se puede verificar la reducción porcentual desde el basal.</p>' : numberField("ldlBaseline", "cLDL basal sin tratamiento", "mg/dL", treated ? "Opcional. Déjelo vacío si se desconoce." : "Opcional; si no se indica se usa el valor actual sin tratamiento.")) + numberField("totalCholesterolUntreated", "Colesterol total sin tratamiento", "mg/dL", "Opcional. Solo se usa si puede definir riesgo alto.") + numberField("sbp", "Presión arterial sistólica", "mmHg", "Solo se usa si puede definir riesgo alto.") + '</div></section>' +
@@ -83,8 +87,22 @@
     if (result.category || hasEstimate) content += '<div id="score-result">' + (result.category ? riskResultCard(result) : '') + (hasEstimate ? '<div class="clinical-note"><span aria-hidden="true">i</span><p>' + escaped(state.data.scoreModel) + ': <strong>' + number(state.data.manualScore).toFixed(1) + '%</strong> de riesgo cardiovascular a 10 años.' + (opWithDiabetes ? ' En diabetes esta estimación es complementaria: la clasificación clínica y las guías específicas prevalecen.' : '') + '</p></div>' : '') + '</div>';
     var diabetic = ["type1", "type2"].includes(state.data.diabetesType);
     var mayEstimate = diabetic && state.data.ascvd === "no" && state.data.ckdConfirmed === "no" && state.data.familialHypercholesterolemia === "no" && state.data.diabetesTargetOrganDamage === "no" && (number(state.data.diabetesMajorFactors) || 0) < 3;
-    if (treated && !clinical.classifyRisk(Object.assign({}, state.data, {riskMethod:""})).category) {
-      content += '<section class="card"><h2>Categoría previa o valoración profesional</h2><p class="card-muted">No se calcula SCORE2 con lípidos posteriores al tratamiento. Una estimación histórica es anterior al tratamiento y no representa un riesgo actual validado.</p><div class="form-grid">' + selectField("riskMethod", "Origen de la clasificación", [["documented","Categoría previa documentada"],["historic","Riesgo histórico previo al tratamiento"],["manual","Valoración profesional"]]) + selectField("recordedRisk", "Categoría", [["low","Bajo"],["moderate","Moderado"],["high","Alto"],["veryHigh","Muy alto"],["extreme","Extremo"]]) + '<label class="field field-wide"><span>Fundamento o referencia clínica</span><input type="text" data-field="riskJustification" value="' + value("riskJustification") + '" placeholder="Documente la fuente o justificación"></label></div></section>';
+    if (treated && state.quickRiskReviewed) {
+      var quickSummary = [];
+      if (number(state.data.age) !== null) quickSummary.push("Edad: " + state.data.age + " años");
+      if (state.data.quickSex) quickSummary.push("Sexo: " + (state.data.quickSex === "female" ? "mujer" : "hombre"));
+      if (state.data.quickSmoker) quickSummary.push("Tabaquismo: " + (state.data.quickSmoker === "yes" ? "sí" : "no"));
+      if (number(state.data.sbp) !== null) quickSummary.push("PAS: " + state.data.sbp + " mmHg");
+      if (quickSummary.length) content += '<section class="card"><h2>Datos de la revisión rápida</h2><p>' + quickSummary.map(escaped).join(' · ') + '</p><p class="field-hint">La edad, el sexo y el tabaquismo por sí solos no determinan aquí una categoría ni un porcentaje.</p><button class="mini-action" data-action="open-quick-risk" type="button">Editar datos</button></section>';
+      if (state.data.ascvd === "yes" && (!state.data.polyvascular || !state.data.recurrentEventMaxTherapy)) content += '<aside class="clinical-note warning-note"><span aria-hidden="true">!</span><p>Revise en antecedentes si existe enfermedad polivascular o eventos recurrentes con estatina máxima tolerada.</p><button class="mini-action" data-action="back-history" type="button">Revisar antecedentes</button></aside>';
+    }
+    var directRisk = treated ? clinical.classifyRisk(Object.assign({}, state.data, {riskMethod:"", recordedRisk:""})) : null;
+    if (treated && (state.quickRiskReviewed || !directRisk.category)) {
+      var riskOptions = [["unknown","No la conozco"],["low","Bajo"],["moderate","Moderado"],["high","Alto"],["veryHigh","Muy alto"],["extreme","Extremo"]];
+      var riskChoice = '<label class="field"><span>Categoría de riesgo</span><select data-field="recordedRisk"><option value="">Seleccionar…</option>' + riskOptions.map(function(item) { var belowMinimum = directRisk.category && (!riskRanks[item[0]] || riskRanks[item[0]] < riskRanks[directRisk.category]); return '<option value="' + item[0] + '"' + selected("recordedRisk",item[0]) + (belowMinimum ? ' disabled' : '') + '>' + item[1] + '</option>'; }).join("") + '</select></label>';
+      var retainedHigherRisk = directRisk.category && riskRanks[state.data.recordedRisk] > riskRanks[directRisk.category] && state.data.riskMethod !== "clinical";
+      var recommendationText = directRisk.category ? 'La revisión recomienda al menos <strong>riesgo ' + escaped(directRisk.label.toLowerCase()) + '</strong> por criterios clínicos. ' + (retainedHigherRisk ? 'Se conserva la categoría superior indicada por el profesional.' : 'La selección se ha actualizado; puede indicar una categoría superior si corresponde.') : 'Los datos no permiten recomendar una categoría. Si conoce la categoría del paciente, puede seleccionarla.';
+      content += '<section class="card"><h2>Riesgo cardiovascular</h2><p class="card-muted">' + recommendationText + '</p><button class="mini-action" data-action="open-quick-risk" type="button">Revisión rápida del riesgo</button><div class="form-grid" style="margin-top:1rem">' + riskChoice + '</div><p class="field-hint">La revisión rápida aplica solo criterios clínicos reconocidos; no estima un porcentaje. No se calcula SCORE2 con los lípidos actuales bajo tratamiento.</p></section>';
     }
     if (!treated && (result.needsScore || state.data.scoreModel || state.calculatorOpen || mayEstimate)) {
       var isDiabetes = state.data.diabetesType === "type2";
@@ -319,7 +337,8 @@
       var d = state.data;
       if (!d.currentStatin || !d.currentPcsk9) return invalidFields("Indique la estatina y si recibe un anticuerpo anti-PCSK9.", [!d.currentStatin ? "currentStatin" : "", !d.currentPcsk9 ? "currentPcsk9" : ""]);
       if (d.currentStatin !== "none" && d.currentStatin !== "other" && !clinical.statinIntensity(d.currentStatin, d.currentStatinDose)) return invalidFields("Seleccione la dosis de estatina.", ["currentStatinDose"]);
-      if (d.currentStatin === "other" && !String(d.currentStatinOther || "").trim()) return invalidFields("Especifique la estatina y su posología, o indique si se desconoce.", ["currentStatinOther"]);
+      if (d.currentStatin === "other" && !String(d.currentStatinOther || "").trim()) return invalidFields("Indique el nombre de la estatina.", ["currentStatinOther"]);
+      if (d.currentStatin === "other" && (number(d.currentStatinOtherDose) === null || number(d.currentStatinOtherDose) <= 0)) return invalidFields("Introduzca una dosis de estatina mayor que cero.", ["currentStatinOtherDose"]);
       if (d.currentPcsk9 === "other" && !String(d.currentPcsk9Other || "").trim()) return invalidFields("Especifique el anticuerpo anti-PCSK9 y su posología, o indique si se desconoce.", ["currentPcsk9Other"]);
       if (yes(d.currentOther) && !String(d.currentOtherText || "").trim()) return invalidFields("Especifique el otro fármaco y su posología, o indique si se desconoce.", ["currentOtherText"]);
       if (d.currentStatin === "none" && d.currentPcsk9 === "none" && !["currentEzetimibe","currentBempedoic","currentInclisiran","currentOther"].some(function (key) { return yes(d[key]); })) return invalidFields("Seleccione al menos un tratamiento actual o indique que no recibe tratamiento.", ["currentTreatment"]);
@@ -343,7 +362,7 @@
       var attemptedScore = !!root.querySelector('[data-action="calculate-score"]') && (state.scoreEdited === true || coreFieldsPresent);
       if ((!existingCategory || attemptedScore) && !calculateScore(true)) return false;
     }
-    if (index === 2 && !risk().category) return invalidFields("La información no permite establecer una categoría clínica fiable; revise los antecedentes o documente su valoración.", state.data.currentTreatment === "treated" ? ["riskMethod", "recordedRisk", "riskJustification"] : []);
+    if (index === 2 && !risk().category) return invalidFields("Seleccione la categoría de riesgo si la conoce o revise los antecedentes antes de continuar.", state.data.currentTreatment === "treated" ? ["recordedRisk"] : []);
     if (index === 4 && !treatmentSafetyComplete()) return invalidFields("Confirme la revisión de seguridad.", ["safetyReviewed"]);
     return true;
   }
@@ -367,7 +386,14 @@
     actionMessage.textContent = "";
     var previousValue = state.data[name];
     state.data[name] = target.type === "checkbox" ? target.checked : target.value;
-    if (name === "currentStatin" && previousValue !== target.value) state.data.currentStatinDose = "";
+    if (name === "ascvd" && previousValue !== target.value) { state.data.polyvascular = ""; state.data.recurrentEventMaxTherapy = ""; }
+    if (name === "recordedRisk") {
+      var minimumRisk = clinical.classifyRisk(Object.assign({}, state.data, {riskMethod:"", recordedRisk:""}));
+      if (minimumRisk.category && (!riskRanks[target.value] || riskRanks[target.value] < riskRanks[minimumRisk.category])) { state.data.recordedRisk = minimumRisk.category; state.data.riskMethod = "clinical"; }
+      else state.data.riskMethod = target.value === "unknown" || !target.value ? "" : "manual";
+      state.data.riskJustification = "";
+    }
+    if (name === "currentStatin" && previousValue !== target.value) { state.data.currentStatinDose = ""; state.data.currentStatinOther = ""; state.data.currentStatinOtherDose = ""; state.data.currentStatinOtherFrequency = ""; }
     if (name === "baselineUnknown" && target.checked) state.data.ldlBaseline = "";
     var linkedFields = { age:"scoreAge", scoreAge:"age", egfr:"scoreEgfr", scoreEgfr:"egfr", sbp:"scoreSbp", scoreSbp:"sbp", totalCholesterolUntreated:"scoreTc", scoreTc:"totalCholesterolUntreated", scoreSex:"calc-sex", "calc-sex":"scoreSex" };
     if (linkedFields[name]) state.data[linkedFields[name]] = target.value;
@@ -382,7 +408,7 @@
     if (state.step === 2 && name.indexOf("score") === 0 && name !== "scoreModel") { state.scoreEdited = true; state.data.manualScore = ""; state.calculatorOpen = true; var oldResult = document.getElementById("score-result"); if (oldResult) oldResult.hidden = true; var scoreAge = number(state.data.scoreAge); var heading = document.getElementById("score-title"); if (heading) heading.textContent = "Calculadora " + (scoreAge !== null && scoreAge >= 70 ? "SCORE2-OP" : state.data.diabetesType === "type2" ? "SCORE2-Diabetes" : state.data.diabetesType === "type1" ? "SCORE2 no indicado" : "SCORE2"); var extra = document.getElementById("score-diabetes-fields"); if (extra) extra.hidden = scoreAge !== null && scoreAge >= 70; }
     if (state.step === 2 && ["riskMethod","recordedRisk","riskJustification"].includes(name)) { state.selectedStrategy = null; state.selectedDose = null; }
     if (state.step === 1 && name === "diabetesMajorFactors") delete state.data.majorFactorSelections;
-    if (state.step < 2) { state.scoreEdited = false; state.data.manualScore = ""; state.data.scoreModel = ""; state.calculatorOpen = false; state.selectedStrategy = null; state.selectedDose = null; }
+    if (state.step < 2) { state.scoreEdited = false; state.data.manualScore = ""; state.data.scoreModel = ""; state.calculatorOpen = false; state.selectedStrategy = null; state.selectedDose = null; if (state.data.riskMethod === "clinical") { state.data.recordedRisk = ""; state.data.riskMethod = ""; state.quickRiskReviewed = false; } }
     if (state.step === 4 && name !== "safetyReviewed") { state.data.safetyReviewed = false; state.selectedStrategy = null; var confirmation = root.querySelector('[data-field="safetyReviewed"]'); if (confirmation) confirmation.checked = false; }
     if (["diabetesType", "ascvd", "familialHypercholesterolemia", "currentTreatment", "currentStatin", "currentPcsk9", "currentOther", "baselineUnknown", "statinTolerance", "maxTolerated", "riskMethod", "recordedRisk", "specificStatinHypersensitivity"].includes(name)) render();
   }
@@ -414,6 +440,22 @@
     modal.setAttribute("aria-label", "Interacciones farmacológicas");
   }
   var informationTopics = {
+    "adherence": {
+      title: "Adherencia al tratamiento",
+      body: '<p>La adherencia describe si el paciente toma o recibe su tratamiento <strong>con la dosis y frecuencia acordadas</strong>.</p><p>Pregunte de forma abierta por olvidos, interrupciones, efectos adversos, dificultades de acceso o administración y cambios recientes. <strong>Sí</strong> indica una adherencia valorada como adecuada; seleccione <strong>Desconocida</strong> si no dispone de información suficiente.</p><p>Una cifra de cLDL fuera de objetivo no demuestra por sí sola falta de adherencia. La respuesta debe interpretarse junto con la pauta y la situación clínica.</p><p><a href="https://secardiologia.es/images/2024/Gu%C3%ADas/Guia-ESC-2025-actualizacio%CC%81n-manejo-dislipemias.pdf" target="_blank" rel="noopener">Actualización SEC / ESC-EAS 2025 ↗</a></p>'
+    },
+    "treatment-stable": {
+      title: "Tiempo desde el inicio o ajuste",
+      body: '<p>Indique el tiempo transcurrido desde que se inició o modificó la pauta hipolipemiante que se está evaluando.</p><p>La guía recomienda habitualmente comprobar el cLDL a las <strong>4–6 semanas</strong> del inicio o la intensificación. Seleccione <strong>Sí</strong> si ha transcurrido al menos ese intervalo de evaluación y la analítica corresponde a la pauta actual; use <strong>Desconocido</strong> si no puede confirmarlo.</p><p>El momento adecuado puede variar según el fármaco y el contexto. En un síndrome coronario agudo puede estar indicada una intensificación temprana sin esperar a completar ese plazo.</p><p><a href="https://secardiologia.es/images/2024/Gu%C3%ADas/Guia-ESC-2025-actualizacio%CC%81n-manejo-dislipemias.pdf" target="_blank" rel="noopener">Actualización SEC / ESC-EAS 2025 ↗</a></p>'
+    },
+    "statin-tolerance": {
+      title: "Tolerancia a las estatinas",
+      body: '<p><strong>Sin intolerancia conocida:</strong> no consta una limitación por efectos adversos.</p><p><strong>Intolerancia parcial:</strong> se tolera alguna pauta de estatina, pero no la intensidad necesaria para el objetivo individual. <strong>Intolerancia completa:</strong> no se tolera ninguna dosis de estatina con efecto hipolipemiante.</p><p>La valoración incluye la relación temporal de los síntomas con la medicación, posibles causas o interacciones y los tratamientos probados. La definición de la National Lipid Association exige, para clasificar formalmente la intolerancia, haber probado al menos dos estatinas, una de ellas a la dosis diaria mínima aprobada, cuando sea apropiado y seguro. Una contraindicación no obliga a reexponer al paciente. Si no está valorada, seleccione esa opción.</p><p><a href="https://www.lipid.org/resource/nla-scientific-statement-on-statin-intolerance-a-new-definition-and-key-considerations-for-ascvd-risk-reduction-in-the-statin-intolerant-patient/" target="_blank" rel="noopener">Declaración científica NLA sobre intolerancia ↗</a></p>'
+    },
+    "max-tolerated": {
+      title: "Dosis máxima tolerada de estatina",
+      body: '<p>Es la <strong>mayor dosis que el paciente puede recibir y tolerar</strong> tras valorar efectos adversos, interacciones, función renal y hepática y ficha técnica. Puede ser menor que la dosis máxima autorizada.</p><p>Seleccione <strong>Sí</strong> si la pauta actual se ha valorado como la máxima tolerada; <strong>No</strong> si, según la valoración clínica, existe margen para aumentar la dosis. Si no se ha establecido, seleccione <strong>No valorada</strong>.</p><p>El objetivo y la elección de ajustes o combinaciones deben individualizarse; esta respuesta no implica que deba aumentarse la dosis.</p><p><a href="https://secardiologia.es/images/2024/Gu%C3%ADas/Guia-ESC-2025-actualizacio%CC%81n-manejo-dislipemias.pdf" target="_blank" rel="noopener">Actualización SEC / ESC-EAS 2025 ↗</a></p>'
+    },
     "polyvascular": {
       title: "Enfermedad arterial polivascular",
       body: '<p>Se refiere a enfermedad aterosclerótica en <strong>dos o más territorios arteriales</strong>, por ejemplo enfermedad coronaria y arterial periférica; también puede afectar a territorios carotídeos o cerebrovasculares.</p><p>La actualización SEC / ESC-EAS 2025 identifica la enfermedad arterial polivascular como una situación de riesgo especialmente elevado. Confirme que las lesiones corresponden a enfermedad aterosclerótica y valore el contexto clínico.</p><p><a href="https://secardiologia.es/images/2024/Gu%C3%ADas/Guia-ESC-2025-actualizacio%CC%81n-manejo-dislipemias.pdf" target="_blank" rel="noopener">Actualización SEC / ESC-EAS 2025 ↗</a></p>'
@@ -452,6 +494,57 @@
     if (!info) return;
     openModal('<div class="modal-body"><button class="modal-close" type="button" data-action="close-modal" aria-label="Cerrar">×</button><h2>' + info.title + '</h2>' + info.body + '<div class="modal-actions"><button class="button button-secondary" type="button" data-action="close-modal">Cerrar</button></div></div>');
     modal.setAttribute("aria-label", info.title);
+  }
+  function openQuickRisk() {
+    if (state.data.currentTreatment !== "treated") return;
+    var d = state.data;
+    function quickSelect(id, label, options, current) {
+      return '<label class="field"><span>' + label + '</span><select id="' + id + '"><option value="">No consta</option>' + options.map(function(item){return '<option value="' + item[0] + '"' + (current === item[0] ? ' selected' : '') + '>' + item[1] + '</option>';}).join("") + '</select></label>';
+    }
+    openModal('<div class="modal-body"><button class="modal-close" type="button" data-action="close-modal" aria-label="Cerrar">×</button><h2>Revisión rápida del riesgo</h2><p>Compruebe los datos disponibles. La revisión identifica criterios clínicos directos; <strong>no calcula un porcentaje de riesgo</strong>.</p><div class="form-grid"><label class="field"><span>Edad</span><span class="input-with-unit"><input id="quick-age" type="number" min="1" step="1" inputmode="numeric" value="' + escaped(d.age) + '"><span class="input-unit">años</span></span></label>' + quickSelect("quick-sex", "Sexo", [["female","Mujer"],["male","Hombre"]], d.quickSex || d.scoreSex) + quickSelect("quick-smoker", "Tabaquismo actual", [["yes","Sí"],["no","No"]], d.quickSmoker || d.scoreSmoker) + '<label class="field"><span>Presión arterial sistólica</span><span class="input-with-unit"><input id="quick-sbp" type="number" min="1" step="any" inputmode="decimal" value="' + escaped(d.sbp) + '"><span class="input-unit">mmHg</span></span></label>' + quickSelect("quick-ascvd", "¿Enfermedad cardiovascular aterosclerótica?", [["yes","Sí"],["no","No conocida"]], d.ascvd) + '</div><p>Se consideran también los antecedentes ya introducidos de diabetes, enfermedad renal e hipercolesterolemia familiar. La edad, el sexo y el tabaquismo por sí solos no asignan una categoría.</p><div id="quick-risk-output" class="clinical-note" role="status" aria-live="polite"></div><p id="quick-risk-error" class="strategy-warning" role="alert"></p><div class="modal-actions"><button class="button button-secondary" type="button" data-action="close-modal">Cancelar</button><button class="button button-primary" type="button" data-action="apply-quick-risk">Aplicar recomendación</button></div></div>');
+    modal.setAttribute("aria-label", "Revisión rápida del riesgo cardiovascular");
+    previewQuickRisk();
+  }
+  function quickRiskInputs() {
+    var age = (document.getElementById("quick-age").value || "").trim();
+    var sbp = (document.getElementById("quick-sbp").value || "").trim();
+    var sex = document.getElementById("quick-sex").value || "";
+    var smoker = document.getElementById("quick-smoker").value || "";
+    var ascvd = document.getElementById("quick-ascvd").value || "";
+    var ageNumber = number(age), sbpNumber = number(sbp);
+    if ((age && (ageNumber === null || !Number.isInteger(ageNumber) || ageNumber <= 0)) || (sbp && (sbpNumber === null || sbpNumber <= 0)) || !["yes","no"].includes(ascvd) || !["", "male", "female"].includes(sex) || !["", "yes", "no"].includes(smoker)) return null;
+    var updated = Object.assign({}, state.data, {age:age, sbp:sbp, ascvd:ascvd, riskMethod:"", recordedRisk:"", riskJustification:"", manualScore:"", scoreModel:""});
+    if (state.data.ascvd !== ascvd) { updated.polyvascular = ""; updated.recurrentEventMaxTherapy = ""; }
+    return {age:age, sbp:sbp, sex:sex, smoker:smoker, ascvd:ascvd, recommendation:clinical.classifyRisk(updated)};
+  }
+  function previewQuickRisk() {
+    var output = document.getElementById("quick-risk-output");
+    if (!output) return;
+    var inputs = quickRiskInputs();
+    if (!inputs) { output.innerHTML = '<span aria-hidden="true">i</span><p>Complete o revise los datos para valorar el riesgo.</p>'; return; }
+    var recommendation = inputs.recommendation;
+    var higherAlreadySelected = recommendation.category && ["manual","documented","historic"].includes(state.data.riskMethod) && riskRanks[state.data.recordedRisk] > riskRanks[recommendation.category];
+    output.innerHTML = recommendation.category ? '<span aria-hidden="true">i</span><p><strong>Recomendación: riesgo ' + escaped(recommendation.label.toLowerCase()) + ' como mínimo.</strong> ' + escaped(recommendation.reason) + (higherAlreadySelected ? ' Al aplicar, se conservará la categoría superior indicada por el profesional.' : ' Al aplicar, se actualizará la selección.') + '</p>' : '<span aria-hidden="true">i</span><p><strong>No se puede recomendar una categoría automáticamente.</strong> Revise los antecedentes o seleccione una categoría conocida después de aplicar los datos.</p>';
+  }
+  function applyQuickRisk() {
+    var inputs = quickRiskInputs();
+    if (!inputs) {
+      document.getElementById("quick-risk-error").textContent = "Revise la edad, la presión arterial y el antecedente cardiovascular.";
+      return;
+    }
+    var d = state.data;
+    var oldCategory = d.recordedRisk, oldMethod = d.riskMethod;
+    var keepProfessional = ["manual","documented","historic"].includes(oldMethod) && riskRanks[oldCategory] && (!inputs.recommendation.category || riskRanks[oldCategory] > riskRanks[inputs.recommendation.category]);
+    if (d.ascvd !== inputs.ascvd) { d.polyvascular = ""; d.recurrentEventMaxTherapy = ""; }
+    d.ascvd = inputs.ascvd;
+    d.age = d.scoreAge = inputs.age;
+    d.sbp = d.scoreSbp = inputs.sbp;
+    d.quickSex = inputs.sex;
+    d.quickSmoker = inputs.smoker;
+    if (!keepProfessional) { d.recordedRisk = inputs.recommendation.category || ""; d.riskMethod = inputs.recommendation.category ? "clinical" : ""; d.riskJustification = ""; }
+    d.manualScore = ""; d.scoreModel = ""; state.calculatorOpen = false;
+    state.quickRiskReviewed = true; state.selectedStrategy = null; state.selectedDose = null;
+    closeModal(); render();
   }
   var majorFactorOptions = [
     ["age", "Edad avanzada, según valoración clínica (sin corte definido para este recuento)"],
@@ -497,8 +590,9 @@
     else { actionMessage.textContent = "El portapapeles requiere un contexto seguro (HTTPS)."; }
   }
 
-  document.addEventListener("input", function (event) { if (event.target.dataset.field) updateField(event.target); });
+  document.addEventListener("input", function (event) { if (/^quick-(age|sex|smoker|sbp|ascvd)$/.test(event.target.id || "")) previewQuickRisk(); if (event.target.dataset.field) updateField(event.target); });
   document.addEventListener("change", function (event) {
+    if (/^quick-(age|sex|smoker|sbp|ascvd)$/.test(event.target.id || "")) previewQuickRisk();
     if (event.target.dataset.interactionDrug) { var id = event.target.dataset.interactionDrug; state.interactionDraft = (state.interactionDraft || []).filter(function (value) { return value !== id; }); if (event.target.checked) state.interactionDraft.push(id); modal.querySelectorAll('[data-interaction-drug]').forEach(function (input) { if (input.dataset.interactionDrug === id) input.checked = event.target.checked; }); return; }
     if (event.target.dataset.field) { updateField(event.target); if (state.step === 4 && event.target.type === "checkbox" && event.target.dataset.field !== "safetyReviewed") render(); }
   });
@@ -508,6 +602,8 @@
     var action = actionTarget.dataset.action;
     if (action === "go-step") { var index = Number(actionTarget.dataset.step); if (index <= state.step || (index === state.step + 1 && isStepValid(state.step))) { state.step = index; try { history.pushState({ lipiStep: state.step }, "", "#paso-" + (state.step + 1)); } catch (error) {} showScreen(); } }
     if (action === "open-info") openInfo(actionTarget.dataset.topic);
+    if (action === "open-quick-risk") openQuickRisk();
+    if (action === "apply-quick-risk") applyQuickRisk();
     if (action === "open-interactions") { state.interactionDraft = (state.data.interactingDrugs || []).slice(); state.interactionOption = Number(actionTarget.dataset.index); openInteractions(); }
     if (action === "clear-interactions") { state.interactionDraft = []; openInteractions(); }
     if (action === "apply-interactions") { state.data.interactingDrugs = (state.interactionDraft || []).slice(); state.selectedDose = null; closeModal(); showScreen(); }
@@ -526,7 +622,7 @@
     if (action === "back-strategies") { state.selectedStrategy = null; state.selectedDose = null; showScreen(); }
     if (action === "copy-summary") copySummary(actionTarget.dataset.summary);
     if (action === "close-modal") { closeModal(); if (state.step === 1) render(); }
-    if (action === "confirm-reset") { state = { step: -1, data: { diabetesType: "", currentTreatment: "unknown", scoreRegion: "low", egfrBand:"ge60" }, selectedStrategy: null }; closeModal(); showScreen(); }
+    if (action === "confirm-reset") { state = { step: -1, data: { diabetesType: "", currentTreatment: "unknown", currentPcsk9:"none", scoreRegion: "low", egfrBand:"ge60" }, selectedStrategy: null }; closeModal(); showScreen(); }
   });
   nextButton.addEventListener("click", function () { move(true); });
   backButton.addEventListener("click", function () { move(false); });

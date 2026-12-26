@@ -259,8 +259,26 @@ assert.ok(content().includes("factores predisponentes"));
 // Paciente ya tratado: SCORE2 no aparece; la adición se calcula sobre el LDL actual.
 action("confirm-reset"); action("start");
 field("currentTreatment","treated");
-field("currentStatin","Atorvastatina"); field("currentStatinDose","10"); field("currentPcsk9","none");
+assert.match(content(), /data-field="currentPcsk9"[^>]*>.*value="none" selected>No recibe/);
+field("currentStatin","Atorvastatina"); field("ldlCurrent","150");
+assert.match(content(), /data-field="currentStatinDose" required/);
+next();
+assert.equal(element("field:currentStatinDose").attrs["aria-invalid"], "true");
+assert.ok(element("action-message").textContent.includes("Seleccione la dosis de estatina"));
+field("currentStatinDose","10");
 field("adherence","yes"); field("treatmentStable","yes"); field("statinTolerance","none"); field("maxTolerated","no");
+for (const [topic, snippet] of [
+  ["adherence", "dosis y frecuencia acordadas"],
+  ["treatment-stable", "4–6 semanas"],
+  ["statin-tolerance", "Intolerancia parcial"],
+  ["max-tolerated", "mayor dosis que el paciente puede recibir"]
+]) {
+  assert.ok(content().includes('data-topic="' + topic + '"'));
+  action("open-info",{topic});
+  assert.ok(element("modal").innerHTML.includes(snippet));
+  action("close-modal");
+}
+assert.match(content(), /data-field="currentStatinDose"[^>]*>.*value="10" selected/);
 field("ldlCurrent","150"); field("ldlBaseline","200"); next();
 field("ascvd","yes");
 assert.ok(content().includes('data-topic="polyvascular"'));
@@ -274,6 +292,14 @@ field("safetyReviewed",true,"checkbox"); next();
 assert.ok(content().includes("Atorvastatina 10 mg / 24 h"));
 assert.ok(content().includes("añadir ezetimiba"));
 assert.ok(content().includes("LDL estimado ≈115.5"));
+assert.ok(content().indexOf("Incrementar la dosis de la estatina") < content().indexOf("Valorar otra estatina de mayor intensidad"));
+assert.ok(content().indexOf("Valorar otra estatina de mayor intensidad") < content().indexOf("añadir ezetimiba"));
+action("select-strategy",{id:"switch-stronger-statin"});
+assert.ok(content().includes("Rosuvastatina"));
+assert.ok(content().includes("Actuación: <strong>sustituir</strong>"));
+action("select-dose",{index:"0"});
+assert.match(content(), /Tratamiento final propuesto:<\/strong> Rosuvastatina/);
+action("back-doses"); action("back-strategies");
 action("select-strategy",{id:"add-ezetimibe"});
 assert.ok(content().includes("Actuación: <strong>añadir</strong>"));
 action("open-interactions",{index:"0"});
@@ -290,15 +316,74 @@ action("go-step",{step:"1"}); action("go-step",{step:"2"}); action("go-step",{st
 field("safetyReviewed",true,"checkbox"); next();
 assert.ok(!content().includes("añadir ezetimiba"));
 
-// Sin antecedentes determinantes, una categoría manual debe estar justificada.
+// Sin antecedentes determinantes, se solicita solo una categoría conocida.
 action("confirm-reset"); action("start");
 field("currentTreatment","treated"); field("currentStatin","none"); field("currentPcsk9","none");
 field("currentEzetimibe",true,"checkbox"); field("ldlCurrent","120"); next();
 field("ascvd","no"); field("diabetesType","none"); field("ckdConfirmed","no"); field("familialHypercholesterolemia","no"); next();
 assert.ok(!content().includes("Calculadora SCORE2"));
-assert.ok(content().includes("Categoría previa o valoración profesional"));
-field("riskMethod","manual"); field("recordedRisk","high"); next();
-assert.ok(element("action-message").textContent.includes("categoría clínica fiable"));
-field("riskJustification","Valoración documentada"); next();
+assert.ok(content().includes("Categoría de riesgo"));
+assert.ok(!content().includes("Origen de la clasificación"));
+assert.ok(!content().includes("Fundamento o referencia clínica"));
+field("recordedRisk","unknown"); next();
+assert.ok(element("action-message").textContent.includes("Seleccione la categoría de riesgo"));
+action("open-quick-risk");
+assert.ok(element("modal").innerHTML.includes("no calcula un porcentaje de riesgo"));
+element("quick-age").value = "56"; element("quick-sex").value = "female"; element("quick-smoker").value = "yes";
+element("quick-sbp").value = "130"; element("quick-ascvd").value = "no";
+handlers.input({target:{id:"quick-sbp",dataset:{}}});
+assert.ok(element("quick-risk-output").innerHTML.includes("No se puede recomendar una categoría"));
+action("apply-quick-risk");
+assert.ok(content().includes("Edad: 56 años"));
+assert.ok(content().includes("Tabaquismo: sí"));
+assert.ok(content().includes("por sí solos no determinan"));
+assert.ok(!content().includes("Calculadora SCORE2"));
+next(); assert.ok(element("action-message").textContent.includes("Seleccione la categoría de riesgo"));
+field("recordedRisk","high"); next();
 assert.ok(content().includes("Objetivo individual de cLDL"));
+action("go-step",{step:"2"}); action("open-quick-risk");
+element("quick-age").value = "56"; element("quick-sex").value = "female"; element("quick-smoker").value = "yes";
+element("quick-sbp").value = "185"; element("quick-ascvd").value = "no";
+handlers.input({target:{id:"quick-sbp",dataset:{}}});
+assert.ok(element("quick-risk-output").innerHTML.includes("Recomendación: riesgo alto"));
+action("apply-quick-risk");
+assert.ok(content().includes("Riesgo alto"));
+assert.ok(content().includes("PAS: 185 mmHg"));
+assert.match(content(), /value="high" selected/);
+assert.match(content(), /value="moderate" disabled/);
+field("recordedRisk","low");
+assert.match(content(), /value="high" selected/);
+field("recordedRisk","veryHigh");
+assert.ok(content().includes("Riesgo muy alto"));
+action("open-quick-risk");
+element("quick-age").value = "56"; element("quick-sex").value = "female"; element("quick-smoker").value = "yes";
+element("quick-sbp").value = "185"; element("quick-ascvd").value = "no";
+action("apply-quick-risk");
+assert.match(content(), /value="veryHigh" selected/);
+assert.ok(content().includes("al menos riesgo alto"));
+action("open-quick-risk");
+element("quick-age").value = "56"; element("quick-sex").value = "female"; element("quick-smoker").value = "yes";
+element("quick-sbp").value = "130"; element("quick-ascvd").value = "yes";
+action("apply-quick-risk");
+assert.ok(content().includes("Riesgo muy alto"));
+assert.match(content(), /value="veryHigh" selected/);
+assert.ok(content().includes("eventos recurrentes con estatina máxima tolerada"));
+action("open-quick-risk");
+element("quick-age").value = "56"; element("quick-sex").value = "female"; element("quick-smoker").value = "yes";
+element("quick-sbp").value = "130"; element("quick-ascvd").value = "no";
+action("apply-quick-risk");
+assert.ok(content().includes("Los datos no permiten recomendar una categoría"));
+assert.ok(!content().includes('value="veryHigh" selected'));
+next(); assert.ok(element("action-message").textContent.includes("Seleccione la categoría de riesgo"));
+
+// Una estatina no incluida también necesita nombre y dosis positiva.
+action("confirm-reset"); action("start");
+field("currentTreatment","treated"); field("currentStatin","other"); field("ldlCurrent","150");
+field("currentStatinOther","Pitavastatina"); next();
+assert.equal(element("field:currentStatinOtherDose").attrs["aria-invalid"], "true");
+assert.ok(element("action-message").textContent.includes("dosis de estatina mayor que cero"));
+field("currentStatinOtherDose","0"); next();
+assert.ok(element("action-message").textContent.includes("dosis de estatina mayor que cero"));
+field("currentStatinOtherDose","2"); field("currentStatinOtherFrequency","cada 24 h"); next();
+assert.ok(content().includes("Antecedentes cardiovasculares"));
 console.log("ui-flow.test.js: all assertions passed");

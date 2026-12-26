@@ -30,15 +30,16 @@
 
   function recordedRisk(data) {
     var method = { documented:"Categoría previa documentada", historic:"Clasificación histórica previa al tratamiento", manual:"Clasificación profesional" }[data.riskMethod];
-    if (method && targets[data.recordedRisk] && String(data.riskJustification || "").trim()) {
-      var result = classification(data.recordedRisk, method + ": " + String(data.riskJustification).trim() + ".", "Primaria");
+    var reason = String(data.riskJustification || "").trim();
+    if (method && targets[data.recordedRisk] && (data.riskMethod === "manual" || reason)) {
+      var result = classification(data.recordedRisk, method + (reason ? ": " + reason : " indicada por el profesional") + ".", "Primaria");
       result.source = method + " · requiere verificación clínica";
       return result;
     }
     return {category:null, label:"Requiere valoración", reason:"No consta una categoría fiable. Revise antecedentes o documente una clasificación previa o profesional; no se recalcula SCORE2 con lípidos bajo tratamiento.", prevention:"Primaria", source:"SEC / ESC-EAS 2025", needsScore:false};
   }
 
-  function classifyRisk(data) {
+  function classifyRiskByRules(data) {
     var egfr = isYes(data.ckdConfirmed) ? number(data.egfr) : null;
     var untreatedLdl = number(data.ldlBaseline);
     var untreatedTc = number(data.totalCholesterolUntreated);
@@ -76,6 +77,19 @@
     if (isYes(data.ckdConfirmed)) return { category: null, label: "Requiere valoración", reason: "La ERC confirmada con TFGe ≥60 no puede clasificarse con las reglas disponibles; revise albuminuria y criterios clínicos. SCORE2 no está indicado en esta situación.", prevention: "Primaria", source: "SEC 2025 / ESC-EAS 2025", needsScore: false };
     if (manualScore !== null) return classification(scoreCategory(manualScore), "Categoría derivada de " + (data.scoreModel || "SCORE2/SCORE2-OP") + ": " + manualScore.toFixed(1) + "%.");
     return { category: null, label: "Pendiente de SCORE2", reason: "No se identifica una categoría clínica directa. Introduzca un SCORE2/SCORE2-OP ya calculado con una herramienta validada o complete la valoración clínica.", prevention: "Primaria", source: "SEC 2025 / ESC-EAS 2025", needsScore: true };
+  }
+
+  function classifyRisk(data) {
+    var direct = classifyRiskByRules(data);
+    if (data.currentTreatment !== "treated" || !["manual", "documented", "historic"].includes(data.riskMethod)) return direct;
+    var professional = recordedRisk(data);
+    var ranks = {low:1, moderate:2, high:3, veryHigh:4, extreme:5};
+    if (professional.category && (!direct.category || ranks[professional.category] > ranks[direct.category])) {
+      if (direct.category) professional.reason += " El criterio clínico directo establece al menos riesgo " + direct.label.toLowerCase() + ".";
+      if (direct.prevention === "Secundaria") professional.prevention = "Secundaria";
+      return professional;
+    }
+    return direct;
   }
 
   function ldlAssessment(data, risk) {
@@ -142,7 +156,7 @@
   function currentRegimen(data) {
     if (data.currentTreatment !== "treated") return [];
     var list = [], pc = {evo140:"Evolocumab 140 mg cada 2 semanas",evo420:"Evolocumab 420 mg cada mes",ali75:"Alirocumab 75 mg cada 2 semanas",ali150:"Alirocumab 150 mg cada 2 semanas",ali300:"Alirocumab 300 mg cada 4 semanas",other:String(data.currentPcsk9Other || "Anticuerpo anti-PCSK9: régimen por confirmar")};
-    if (data.currentStatin && data.currentStatin !== "none") list.push(data.currentStatin === "other" ? String(data.currentStatinOther || "Otra estatina: posología por confirmar") : data.currentStatin + " " + data.currentStatinDose + " mg / 24 h (" + (statinIntensity(data.currentStatin, data.currentStatinDose) || "intensidad no evaluable") + ")");
+    if (data.currentStatin && data.currentStatin !== "none") list.push(data.currentStatin === "other" ? String(data.currentStatinOther || "Otra estatina") + " " + (number(data.currentStatinOtherDose) === null ? "dosis no indicada" : data.currentStatinOtherDose + " mg por toma") + " · " + String(data.currentStatinOtherFrequency || "frecuencia no indicada") : data.currentStatin + " " + data.currentStatinDose + " mg / 24 h (" + (statinIntensity(data.currentStatin, data.currentStatinDose) || "intensidad no evaluable") + ")");
     if (isYes(data.currentEzetimibe)) list.push("Ezetimiba 10 mg / 24 h");
     if (isYes(data.currentBempedoic)) list.push("Ácido bempedoico 180 mg / 24 h");
     if (pc[data.currentPcsk9]) list.push(pc[data.currentPcsk9]);
@@ -187,13 +201,26 @@
       return plans;
     }
     var statinOptions = catalog.filter(function(s){return ["low-statin","moderate-statin","high-statin"].includes(s.id);}).reduce(function(a,s){return a.concat(s.options);}, []);
+    var higherSameStatin = statinOptions.filter(function(o){return o.name === data.currentStatin && parseFloat(o.dose) > number(data.currentStatinDose);});
     if (statin && !statinBlocked && data.maxTolerated === "no" && data.statinTolerance !== "partial") {
-      var stronger = statinOptions.filter(function(o){return o.name === data.currentStatin && parseFloat(o.dose) > number(data.currentStatinDose);}).map(function(o){return Object.assign({},o,{operation:"incrementar"});});
+      var stronger = higherSameStatin.map(function(o){return Object.assign({},o,{operation:"incrementar"});});
       if (stronger.length) add("increase-statin", "Incrementar la dosis de la estatina", "Incrementar", stronger, "Sustituye la dosis actual, no se añade otra estatina. La reducción adicional no se estima con precisión; " + context);
+    }
+    var currentIntensity = statinIntensity(data.currentStatin, data.currentStatinDose);
+    var intensityRank = {EBI:1, EMI:2, EAI:3};
+    if (statin && !statinBlocked && currentIntensity && higherSameStatin.length && (!data.maxTolerated || data.maxTolerated === "unknown")) {
+      add("review-statin-dose", "Valorar si puede aumentarse la dosis actual", "Revisar", [option("Tratamiento actual", current.join(" + "), "", "revisar")], "No se conoce si la dosis actual es la máxima tolerada. Revise margen de ajuste, interacciones y tolerancia antes de modificarla.");
+    }
+    if (statin && !statinBlocked && currentIntensity) {
+      var higherIntensityOptions = statinOptions.filter(function(o) {
+        var proposedIntensity = statinIntensity(o.name, parseFloat(o.dose));
+        return o.name !== data.currentStatin && proposedIntensity && intensityRank[proposedIntensity] > intensityRank[currentIntensity];
+      }).map(function(o){return Object.assign({},o,{operation:"sustituir"});});
+      if (higherIntensityOptions.length) add("switch-stronger-statin", "Valorar otra estatina de mayor intensidad", "Sustituir", higherIntensityOptions, "Sustituye la estatina actual; no se toman ambas. Revise antes si puede ajustarse la dosis actual y valore tolerancia, contraindicaciones e interacciones. No se calcula una reducción incremental fiable; " + context);
     }
     var currentInteraction = statin && ((root.LipiMedData && root.LipiMedData.interactionRules) || []).some(function(rule){return rule.ingredient === data.currentStatin && (data.interactingDrugs || []).includes(rule.drug);});
     if (!statinBlocked && (data.statinTolerance === "partial" || currentInteraction || (!statin && data.statinTolerance !== "unknown"))) {
-      var switchOptions = statinOptions.filter(function(o){return o.name !== data.currentStatin;}).map(function(o){return Object.assign({},o,{operation:statin ? "sustituir" : "añadir"});});
+      var switchOptions = statinOptions.filter(function(o){return o.name !== data.currentStatin && !(higherIntensityOptions || []).some(function(h){return h.name === o.name && h.dose === o.dose;});}).map(function(o){return Object.assign({},o,{operation:statin ? "sustituir" : "añadir"});});
       if (switchOptions.length) add("switch-statin", statin ? "Valorar cambio de estatina" : "Valorar una estatina tolerable", statin ? "Sustituir" : "Añadir", switchOptions, "Revise tratamientos probados y tolerancia. No se calcula una reducción incremental fiable; " + context);
     }
     if (!isYes(data.currentEzetimibe)) {

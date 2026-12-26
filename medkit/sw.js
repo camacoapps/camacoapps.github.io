@@ -2,7 +2,7 @@
 
 // Un único trabajador controla el hub y las herramientas bajo /medkit/.
 // Incrementar esta versión cuando cambie cualquier archivo precargado.
-const CACHE = "camaco-medkit-v15";
+const CACHE = "camaco-medkit-v19";
 const ASSETS = [
   "./", "./index.html", "./manifest.webmanifest", "./assets/medkit.css", "./assets/medkit.js",
   "./assets/pwa-install-prompt.js", "./assets/pwa-install-prompt.css",
