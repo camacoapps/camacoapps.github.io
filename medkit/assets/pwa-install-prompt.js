@@ -70,14 +70,18 @@
       dialog.setAttribute("aria-modal", "true");
       dialog.setAttribute("aria-labelledby", "pwa-install-title");
       dialog.setAttribute("aria-describedby", "pwa-install-description");
-      dialog.innerHTML = '<div class="pwa-install-sheet"><div class="pwa-install-handle" aria-hidden="true"></div><button class="pwa-install-close" type="button" aria-label="Cerrar">×</button><div class="pwa-install-heading"><img class="pwa-install-icon" alt=""><div><p class="pwa-install-kicker">ACCESO RÁPIDO</p><h2 id="pwa-install-title"></h2></div></div><p id="pwa-install-description"></p><p class="pwa-install-instructions"></p><div class="pwa-install-actions"><button class="pwa-install-primary" type="button"></button><button class="pwa-install-later" type="button">Ahora no</button><button class="pwa-install-never" type="button">No volver a mostrar</button></div></div>';
+      dialog.innerHTML = '<div class="pwa-install-sheet"><div class="pwa-install-handle" aria-hidden="true"></div><button class="pwa-install-close" type="button" aria-label="Cerrar">×</button><div class="pwa-install-heading"><img class="pwa-install-icon" alt=""><div><p class="pwa-install-kicker">ACCESO RÁPIDO</p><h2 id="pwa-install-title"></h2></div></div><p id="pwa-install-description"></p><div class="pwa-install-instructions"></div><div class="pwa-install-actions"><button class="pwa-install-primary" type="button"></button><button class="pwa-install-later" type="button">Ahora no</button><button class="pwa-install-never" type="button">No volver a mostrar</button></div></div>';
       dialog.querySelector(".pwa-install-icon").src = self.config.icon;
       dialog.querySelector("#pwa-install-title").textContent = "Instalar " + self.config.name;
       dialog.querySelector("#pwa-install-description").textContent = "Añádela a tu pantalla de inicio para acceder fácilmente.";
       var instructions = dialog.querySelector(".pwa-install-instructions");
       var primary = dialog.querySelector(".pwa-install-primary");
       if (self.apple) {
-        instructions.textContent = "En el navegador, pulsa Compartir y después «Añadir a pantalla de inicio». Si no aparece la opción, abre esta página en Safari y vuelve a intentarlo.";
+        instructions.innerHTML = '<ol class="pwa-install-steps">' +
+          '<li><span class="pwa-step-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M12 16V3m-4 4 4-4 4 4M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg></span><span><strong>1. Pulsa Compartir</strong><small>Busca este icono en la barra del navegador.</small></span></li>' +
+          '<li><span class="pwa-step-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 8v8m-4-4h8"/></svg></span><span><strong>2. Añadir a pantalla de inicio</strong><small>Desliza el menú hasta encontrar esta opción.</small></span></li>' +
+          '<li><span class="pwa-step-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg></span><span><strong>3. Pulsa Añadir</strong><small>Encontrarás la aplicación en tu pantalla de inicio.</small></span></li></ol>' +
+          '<p class="pwa-install-hint">Si no aparece la opción, abre esta página en Safari y vuelve a intentarlo.</p>';
         primary.textContent = "Entendido";
       } else {
         instructions.textContent = "Puedes instalarla desde el aviso de tu navegador.";

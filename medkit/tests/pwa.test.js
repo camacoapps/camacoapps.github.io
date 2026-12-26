@@ -73,7 +73,11 @@ function page({id = "medkit", ua = "Android", platform = "Linux", touch = 0, sta
   const iosHub = page({ua:"iPhone",store});
   iosHub.flush();
   assert.equal(iosHub.dialogs[0].open, true);
-  assert.match(iosHub.dialogs[0].querySelector(".pwa-install-instructions").textContent, /Compartir/);
+  const steps = iosHub.dialogs[0].querySelector(".pwa-install-instructions").innerHTML;
+  assert.match(steps, /1\. Pulsa Compartir/);
+  assert.match(steps, /2\. Añadir a pantalla de inicio/);
+  assert.match(steps, /3\. Pulsa Añadir/);
+  assert.equal((steps.match(/<svg /g) || []).length, 3);
   iosHub.dialogs[0].click(".pwa-install-never");
   assert.equal(iosHub.dialogs[0].open, false);
   assert.equal(page({ua:"iPhone",store}).timers.length, 0);
