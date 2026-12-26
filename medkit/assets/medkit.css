@@ -58,7 +58,7 @@ h1 { margin-bottom: 1.2rem; font-size: clamp(2.55rem, 7vw, 5rem); line-height: 1
 .section-heading .eyebrow { margin-bottom: .35rem; }
 h2 { font-size: clamp(1.5rem, 3vw, 2rem); letter-spacing: -.03em; margin-bottom: 0; }
 .tool-count { color: var(--muted); font-size: .875rem; }
-.tool-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 360px)); gap: 1rem; }
+.tool-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 360px)); gap: 1rem; }
 .tool-card { display: flex; flex-direction: column; min-height: 310px; padding: 1.4rem; border: 1px solid var(--line); border-radius: 1.25rem; color: var(--ink); background: var(--surface); box-shadow: var(--shadow); text-decoration: none; }
 .tool-card:hover { transform: translateY(-4px); border-color: var(--teal); }
 .tool-icon { display: grid; place-items: center; width: 3.8rem; height: 3.8rem; margin-bottom: 1.6rem; border-radius: 1rem; color: #fff; background: linear-gradient(135deg, #008f83, #155b83); font-size: 1.75rem; box-shadow: 0 10px 24px rgba(8,124,114,.2); }
