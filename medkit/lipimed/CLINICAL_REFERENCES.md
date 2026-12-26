@@ -1,6 +1,6 @@
 # LipiMed — referencias clínicas y alcance
 
-**Versión clínica:** 0.6.0
+**Versión clínica:** 0.7.0
 **Última revisión documental:** 26 de diciembre de 2026  
 **Ámbito:** apoyo a la decisión clínica para profesionales sanitarios. El contenido no sustituye el juicio clínico, las guías vigentes, la indicación autorizada ni la ficha técnica individual.
 
@@ -16,6 +16,8 @@
 8. SCORE2-OP Working Group. [SCORE2-OP, European Heart Journal 2021](https://doi.org/10.1093/eurheartj/ehab312). Modelo para personas mayores.
 9. Law MR et al. [Quantifying effect of statins on LDL cholesterol](https://doi.org/10.1136/bmj.326.7404.1423). BMJ 2003. Medias de reducción por molécula y dosis, no respuesta individual. Consulte siempre la ficha técnica CIMA del producto y la indicación concreta.
 10. [Guía ESC / EASD 2019 sobre diabetes y enfermedad cardiovascular](https://doi.org/10.1093/eurheartj/ehz486), tabla 7: edad, hipertensión, dislipemia, tabaquismo y obesidad como factores mayores. La guía no especifica en esa tabla un umbral de edad; la calculadora solicita valoración profesional sin asignarlo automáticamente.
+11. ESC. [State-of-the-art lipid-lowering for secondary prevention](https://www.escardio.org/communities/councils/cardiology-practice/scientific-documents-and-publications/ejournal/volume-19/state-of-the-art-lipid-lowering-for-secondary-prevention-focus-on-drug-therapy/): reducción adicional media aproximada del 23% al añadir ezetimiba a estatina. Es una media de estudios, no una predicción individual.
+12. CIMA: [inclisirán](https://cima.aemps.es/cima/dochtml/ft/1201494001/FT_1201494001.html), [alirocumab](https://cima.aemps.es/cima/dochtml/ft/1151031002/FT_1151031002.html), [ezetimiba](https://cima.aemps.es/cima/dochtml/ft/91394/FT_91394.html) y [ácido bempedoico](https://cima.aemps.es/cima/dochtml/ft/1201425002/FT_1201425002.html): indicaciones, posología y seguridad. [SEC / ESC 2024, síndromes coronarios crónicos](https://secardiologia.es/images/2023/Gu%C3%ADas/Final_GPC_ESC_2024_SCC.pdf): segundo evento vascular en dos años bajo estatina máxima tolerada.
 
 ## Reglas clínicas activas
 
@@ -31,6 +33,8 @@ Las reglas de `assets/js/clinical.js` se asocian a la tabla de categorías de ri
 - SCORE2 y SCORE2-OP en personas sin diabetes: bajo <2%, moderado ≥2 a <10%, alto ≥10 a <20%, muy alto ≥20%. Estos son los umbrales de dislipemias, no los umbrales por edad de la guía de prevención. SCORE2-Diabetes usa <5%, 5–<10%, 10–<20% y ≥20% como propone la guía de diabetes de 2023. Cuando coexiste un criterio clínico directo de riesgo más alto, este prevalece. En diabetes, SCORE2-OP se muestra como estimación complementaria y no asigna automáticamente una categoría de riesgo lipídico.
 
 Las reglas se aplican de manera jerárquica. El resultado presenta siempre el motivo determinante y no muestra un porcentaje ficticio cuando la clasificación es clínica directa.
+
+La respuesta sobre tratamiento se solicita antes de la estratificación. En pacientes tratados no se habilitan SCORE2, SCORE2-OP ni SCORE2-Diabetes sobre datos actuales y se ignora cualquier resultado previo de la calculadora. Si no existe clasificación directa, el profesional puede introducir una categoría previa documentada, histórica previa al tratamiento o manual, con fundamento explícito. Una categoría histórica no se presenta como riesgo actual validado. No se recomienda suspender la medicación para recalcular el riesgo.
 
 ### Objetivos de cLDL
 
@@ -50,11 +54,15 @@ La aplicación respeta el carácter estricto de «<». La reducción adicional s
 
 Las reducciones medias mostradas son las de la figura farmacológica de la actualización SEC/ESC 2025: estatina de intensidad moderada ≈30%, estatina de alta intensidad ≈50%, ezetimiba ≈20%, ácido bempedoico ≈23%, ezetimiba + ácido bempedoico ≈38%, estatina de alta intensidad + ezetimiba ≈60% y anticuerpo anti-PCSK9 ≈60%.
 
-La proyección de cLDL se presenta únicamente cuando se declara que no hay tratamiento actual. Nunca suma porcentajes de fármacos y no intenta atribuir una reducción completa a un tratamiento ya activo. Las posologías son enlaces a AEMPS/CIMA y se habilitan solo después de completar el checklist mínimo de seguridad.
+En personas sin tratamiento, la proyección inicial utiliza el cLDL actual como valor no tratado si no se introduce un basal independiente. La indicación farmacológica se diferencia del objetivo, con los umbrales de prevención primaria de SEC 2025 y la condición de optimizar las medidas no farmacológicas. En prevención secundaria y situaciones especiales es necesaria la valoración individual. Las posologías se habilitan después de confirmar la revisión de seguridad.
+
+En pacientes tratados se registran estatina y dosis, ezetimiba, ácido bempedoico, anticuerpo anti-PCSK9, inclisirán y otro tratamiento declarado; se solicitan adherencia, tiempo desde ajuste, tolerancia y dosis máxima tolerada. La selección de estrategias considera el régimen, evita duplicar ezetimiba o tratamientos dirigidos a PCSK9 y distingue mantener, revisar, incrementar, sustituir y añadir. Los medicamentos no caracterizados detienen las propuestas automáticas de adición hasta su conciliación. La confirmación del objetivo absoluto con basal desconocido no implica confirmar la reducción ≥50% desde basal. La respuesta por debajo de lo habitual para la intensidad se señala solo con estatina conocida en monoterapia, adherencia declarada, periodo de evaluación suficiente y basal conocido; no se interpreta como fracaso farmacológico.
+
+Solo se proyecta una modificación en pacientes tratados cuando se añade ezetimiba a una estatina conocida en monoterapia, con adherencia y periodo suficientes: se emplea una reducción adicional media orientativa del 23% sobre el cLDL actual. `LDL esperado = LDL actual × 0,77`; cuando se conoce el basal, `reducción total esperada = (1 − LDL esperado / LDL basal) × 100`. No se reconstruye el basal ni se suma el porcentaje de la estatina ya tomada. Para incrementos, cambios de estatina y el resto de combinaciones la reducción adicional se indica como no cuantificable con precisión. La respuesta real puede diferir. El control habitual tras inicio/intensificación se sitúa a las 4–6 semanas, individualizando fármaco y contexto; la estrategia del síndrome coronario agudo no debe retrasarse automáticamente.
 
 Para estatinas individuales se utilizan las medias por dosis de Law et al. (2003), mientras que las cifras de grupo son representativas y no necesariamente iguales a cada dosis. Para las combinaciones con ezetimiba se calcula una simulación `100 × (1 − (1 − reducción_estatina/100) × (1 − 0,20))`. No es una medición ni una predicción validada de la respuesta individual; la respuesta y la interacción reales pueden diferir. El color de las barras indica si la media simulada rebasa el umbral, no una probabilidad de éxito.
 
-En la vista de grupos, la barra utiliza la mayor reducción media de las posologías no bloqueadas por las contraindicaciones declaradas. El grupo aparece en verde si al menos una de esas posologías alcanza el umbral en la simulación; el recuento indica cuántas lo alcanzan. La vista por posología usa su propia reducción y la misma comparación estricta. Se excluyen del recuento las opciones de atorvastatina cuando se declara glecaprevir/pibrentasvir y los grupos bloqueados por las contraindicaciones contempladas. Esta selección no equivale a una evaluación integral de seguridad ni de idoneidad individual. Si el tratamiento actual impide estimar la reducción adicional, no se asigna un resultado de cumplimiento.
+En estrategias iniciales, la barra de grupo utiliza la mayor reducción media de las posologías no bloqueadas; se contabilizan solo las no bloqueadas. Las opciones restringidas se muestran deshabilitadas con el motivo incorporado. En pacientes tratados solo se colorea una simulación si existe una reducción incremental incorporada; para las demás no se asigna cumplimiento estimado. Esta selección no equivale a una evaluación integral de seguridad ni de idoneidad individual.
 
 ### Calculadora de TFGe
 
@@ -71,13 +79,14 @@ El comprobador de cada posología incluye una selección limitada de pares descr
 ## Inclusión, exclusión y límites
 
 - Los datos se mantienen únicamente en memoria de la pestaña. No hay identificadores de pacientes, registro, analítica ni transmisión a terceros.
-- SCORE2 se calcula para edades de 40–69 años sin diabetes y SCORE2-OP para 70–89 años con o sin diabetes, sin ECVA ni ERC confirmada ni otros trastornos excluyentes. El modelo original SCORE2-OP incorpora el término diabetes y su interacción con la edad. La actualización SEC / ESC-EAS 2025 reserva la estratificación mediante SCORE2-OP para personas aparentemente sanas sin diabetes: por ello, cuando hay diabetes, la estimación de SCORE2-OP se presenta de forma complementaria y no sustituye ni reduce la categoría determinada por los criterios clínicos de dislipemias. Se utilizan lípidos previos a tratamiento. Las pruebas incluyen ejemplos publicados y casos con y sin diabetes para ambos sexos.
+- SCORE2 se calcula para edades de 40–69 años sin diabetes y SCORE2-OP para 70–89 años con o sin diabetes, sin tratamiento hipolipemiante actual, ECVA ni ERC confirmada ni otros trastornos excluyentes. El modelo original SCORE2-OP incorpora el término diabetes y su interacción con la edad. La actualización SEC / ESC-EAS 2025 reserva la estratificación mediante SCORE2-OP para personas aparentemente sanas sin diabetes: por ello, cuando hay diabetes, la estimación de SCORE2-OP se presenta de forma complementaria y no sustituye ni reduce la categoría determinada por los criterios clínicos de dislipemias. Las pruebas incluyen ejemplos publicados y casos con y sin diabetes para ambos sexos.
 - SCORE2-Diabetes se calcula únicamente en DM2 entre 40 y 69 años, sin ECVA ni daño de órgano diana declarado, con TFGe ≥60 y sin ERC confirmada. Es una selección conservadora; se introducen HbA1c en mmol/mol y edad al diagnóstico. No se usa para DM1 ni para DM2 a partir de 70 años. Las pruebas incluyen ejemplos publicados para ambos sexos. La clasificación derivada no reduce una categoría de riesgo establecida por criterios directos.
 - Las fórmulas se cotejaron con las publicaciones originales, su documentación y [RiskScorescvd](https://github.com/dvicencio/RiskScorescvd), licencia MIT; no se ha copiado código de ese proyecto. **No existe validación clínica independiente de esta implementación.**
 - No se calcula cLDL, no-HDL, IMC ni aclaramiento de creatinina; estos módulos permanecen fuera del flujo clínico hasta validación.
 - El checklist de seguridad es mínimo: no sustituye revisión de interacciones, ajuste renal/hepático, contraindicaciones de cada principio activo, indicación, visado/financiación ni conciliación terapéutica.
 - No se determinan automáticamente tratamientos ni se evalúa la aptitud de una persona para recibir un medicamento. Las estrategias son comparativas y orientativas.
 - Las cifras de reducción son medias poblacionales, no estimaciones individualizadas de eficacia.
+- La lista estructurada de estatinas y posologías no es exhaustiva; otros tratamientos requieren conciliación manual. No se calcula automáticamente la eficacia incremental de aumentar dosis, cambiar de estatina, añadir bempedoico, anticuerpos o inclisirán. La conciliación de tratamientos previos, los ajustes de función renal/hepática y la evaluación de interacciones siguen siendo parciales: no convierten una opción mostrada en una prescripción segura ni sustituyen la revisión de la ficha vigente. El motor y las decisiones clínicas requieren validación clínica independiente antes de su uso asistencial.
 
 ## Pendiente antes de ampliar el motor clínico
 
@@ -88,4 +97,4 @@ El comprobador de cada posología incluye una selección limitada de pares descr
 
 ## Pruebas técnicas
 
-Los escenarios deterministas de reglas y cálculos se prueban mediante `node tests/clinical.test.js`. Estas pruebas verifican software; no constituyen una validación clínica independiente.
+Los escenarios deterministas de reglas y cálculos se prueban mediante `node tests/clinical.test.js`, `node tests/treatment.test.js` y `node tests/ui-flow.test.js`. Estas pruebas verifican software; no constituyen una validación clínica independiente.

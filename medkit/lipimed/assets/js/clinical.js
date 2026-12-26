@@ -28,6 +28,16 @@
     return "veryHigh";
   }
 
+  function recordedRisk(data) {
+    var method = { documented:"Categoría previa documentada", historic:"Clasificación histórica previa al tratamiento", manual:"Clasificación profesional" }[data.riskMethod];
+    if (method && targets[data.recordedRisk] && String(data.riskJustification || "").trim()) {
+      var result = classification(data.recordedRisk, method + ": " + String(data.riskJustification).trim() + ".", "Primaria");
+      result.source = method + " · requiere verificación clínica";
+      return result;
+    }
+    return {category:null, label:"Requiere valoración", reason:"No consta una categoría fiable. Revise antecedentes o documente una clasificación previa o profesional; no se recalcula SCORE2 con lípidos bajo tratamiento.", prevention:"Primaria", source:"SEC / ESC-EAS 2025", needsScore:false};
+  }
+
   function classifyRisk(data) {
     var egfr = isYes(data.ckdConfirmed) ? number(data.egfr) : null;
     var untreatedLdl = number(data.ldlBaseline);
@@ -35,7 +45,7 @@
     var sbp = number(data.sbp);
     var duration = number(data.diabetesDuration);
     var majorFactors = number(data.diabetesMajorFactors) || 0;
-    var manualScore = number(data.manualScore);
+    var manualScore = data.currentTreatment === "treated" ? null : number(data.manualScore);
 
     if (isYes(data.ascvd)) {
       if (isYes(data.polyvascular) || isYes(data.recurrentEventMaxTherapy)) return classification("extreme", "ECVA con enfermedad polivascular o eventos vasculares recurrentes bajo tratamiento basado en estatina a dosis máxima tolerada.", "Secundaria");
@@ -56,11 +66,13 @@
       if (data.diabetesType === "type2" && manualScore !== null && data.scoreModel === "SCORE2-Diabetes" && manualScore >= 10) return classification("high", "SCORE2-Diabetes a 10 años: " + manualScore.toFixed(1) + "% (guía ESC de diabetes de 2023).");
       if (duration !== null && duration < 10 && data.diabetesTargetOrganDamage === "no" && data.diabetesAdditionalRisk === "no" && number(data.diabetesMajorFactors) === 0 && ((data.diabetesType === "type1" && age !== null && age < 35) || (data.diabetesType === "type2" && age !== null && age < 50))) return classification("moderate", "Diabetes de corta duración sin otros factores de riesgo declarados, dentro del grupo etario definido por la guía.");
       if (data.diabetesType === "type2" && manualScore !== null && data.scoreModel === "SCORE2-Diabetes") return classification(manualScore < 5 ? "low" : manualScore < 10 ? "moderate" : manualScore < 20 ? "high" : "veryHigh", "SCORE2-Diabetes a 10 años: " + manualScore.toFixed(1) + "%. Umbrales de la guía ESC de diabetes de 2023.");
+      if (data.currentTreatment === "treated") return recordedRisk(data);
       if (!isYes(data.diabetesTargetOrganDamage) && (data.diabetesType === "type2" || (number(data.age) !== null && number(data.age) >= 70))) return { category:null, label:"Pendiente de estimación", reason:"Valore el riesgo mediante el modelo apropiado si cumple sus criterios.", prevention:"Primaria", source:"SEC / ESC", needsScore:true };
       return { category: null, label: "Requiere valoración", reason: "La información disponible no permite clasificar con una regla clínica automática. Revise las guías y establezca la categoría de riesgo.", prevention: "Primaria", source: "SEC 2025 / ESC-EAS 2025", needsScore: false };
     }
     if (egfr !== null && egfr >= 30 && egfr < 60) return classification("high", "ERC moderada: TFGe 30–59 mL/min/1,73 m².");
     if ((untreatedLdl !== null && untreatedLdl >= 190) || (untreatedTc !== null && untreatedTc > 310) || (sbp !== null && sbp >= 180)) return classification("high", "Factor de riesgo individual marcadamente elevado sin tratar (cLDL ≥190 mg/dL, colesterol total >310 mg/dL o PA ≥180/110 mmHg).");
+    if (data.currentTreatment === "treated") return recordedRisk(data);
     if (isYes(data.ckdConfirmed)) return { category: null, label: "Requiere valoración", reason: "La ERC confirmada con TFGe ≥60 no puede clasificarse con las reglas disponibles; revise albuminuria y criterios clínicos. SCORE2 no está indicado en esta situación.", prevention: "Primaria", source: "SEC 2025 / ESC-EAS 2025", needsScore: false };
     if (manualScore !== null) return classification(scoreCategory(manualScore), "Categoría derivada de " + (data.scoreModel || "SCORE2/SCORE2-OP") + ": " + manualScore.toFixed(1) + "%.");
     return { category: null, label: "Pendiente de SCORE2", reason: "No se identifica una categoría clínica directa. Introduzca un SCORE2/SCORE2-OP ya calculado con una herramienta validada o complete la valoración clínica.", prevention: "Primaria", source: "SEC 2025 / ESC-EAS 2025", needsScore: true };
@@ -71,6 +83,7 @@
     if (!risk || !risk.category || current === null || current <= 0) return null;
     var target = targets[risk.category];
     var baseline = number(data.ldlBaseline);
+    if (baseline === null && data.currentTreatment === "none") baseline = current;
     var effectiveTarget = target.baselineReduction !== null && baseline !== null && baseline > 0 ? Math.min(target.ldl, baseline * (1 - target.baselineReduction / 100)) : target.ldl;
     var reductionNeeded = Math.max(0, ((current - effectiveTarget) / current) * 100);
     var absoluteReduction = Math.max(0, current - effectiveTarget);
@@ -96,6 +109,122 @@
 
   function projectedLdl(current, percentage) {
     return Math.round(current * (1 - percentage / 100));
+  }
+
+  function statinIntensity(name, dose) {
+    dose = number(dose);
+    var doses = { Pravastatina:{10:"EBI",20:"EBI",40:"EMI"}, Simvastatina:{10:"EBI",20:"EMI",40:"EMI"}, Atorvastatina:{10:"EMI",20:"EMI",40:"EAI",80:"EAI"}, Rosuvastatina:{5:"EMI",10:"EMI",20:"EAI",40:"EAI"} };
+    return doses[name] && doses[name][dose] || null;
+  }
+
+  function responseAssessment(data, assessment) {
+    if (!assessment) return "No evaluable sin objetivo individual.";
+    if (data.currentTreatment !== "treated") return "Sin tratamiento hipolipemiante actual.";
+    if (assessment.achieved) return "Objetivo absoluto y porcentual alcanzados.";
+    if (assessment.absoluteGoal && assessment.baselineGoal === null) return "Objetivo absoluto alcanzado; reducción desde el basal no verificable.";
+    if (data.adherence === "no") return "Adherencia insuficiente declarada: explore barreras y revise antes de atribuir falta de respuesta al fármaco.";
+    if (data.treatmentStable !== "yes") return "Tiempo desde el ajuste insuficiente o desconocido: valore control analítico y contexto clínico.";
+    var intensity = statinIntensity(data.currentStatin, data.currentStatinDose);
+    var alone = intensity && !isYes(data.currentEzetimibe) && !isYes(data.currentBempedoic) && (!data.currentPcsk9 || data.currentPcsk9 === "none") && !isYes(data.currentInclisiran) && !isYes(data.currentOther);
+    if (alone && data.adherence === "yes" && assessment.baselineReduction !== null && assessment.baselineReduction < {EBI:20,EMI:30,EAI:50}[intensity]) return "Reducción inferior a la habitual para la intensidad declarada; revise adherencia, causas secundarias, dosis y analítica. No implica por sí sola fracaso farmacológico.";
+    return (assessment.baselineReduction !== null && assessment.baselineReduction > 0 ? "Respuesta parcial y fuera de objetivo. " : "Fuera de objetivo. ") + "Revise adherencia, causas secundarias, interacciones y tolerancia antes de modificar el tratamiento.";
+  }
+
+  function initialIndication(data, risk, assessment) {
+    if (!risk || !assessment || data.currentTreatment !== "none") return null;
+    if (risk.prevention === "Secundaria") return "Prevención secundaria: valore tratamiento según el contexto y la guía; el objetivo no sustituye la indicación individual.";
+    var ldl = assessment.current, cat = risk.category;
+    if ((cat === "veryHigh" && ldl >= 70) || (cat === "high" && ldl >= 100)) return "La SEC recomienda tratamiento farmacológico si persiste tras optimizar medidas no farmacológicas (clase I, evidencia A).";
+    if ((cat === "veryHigh" && ldl >= 55) || (cat === "high" && ldl >= 70) || (cat === "moderate" && ldl >= 100 && ldl < 190) || (cat === "low" && ldl >= 116 && ldl < 190)) return "La SEC propone considerar tratamiento farmacológico si persiste tras optimizar medidas no farmacológicas (clase IIa, evidencia A).";
+    return "Fuera de los umbrales de inicio contemplados aquí: individualice la indicación y las medidas no farmacológicas; no se inicia un fármaco solo por no alcanzar el objetivo.";
+  }
+
+  function currentRegimen(data) {
+    if (data.currentTreatment !== "treated") return [];
+    var list = [], pc = {evo140:"Evolocumab 140 mg cada 2 semanas",evo420:"Evolocumab 420 mg cada mes",ali75:"Alirocumab 75 mg cada 2 semanas",ali150:"Alirocumab 150 mg cada 2 semanas",ali300:"Alirocumab 300 mg cada 4 semanas",other:String(data.currentPcsk9Other || "Anticuerpo anti-PCSK9: régimen por confirmar")};
+    if (data.currentStatin && data.currentStatin !== "none") list.push(data.currentStatin === "other" ? String(data.currentStatinOther || "Otra estatina: posología por confirmar") : data.currentStatin + " " + data.currentStatinDose + " mg / 24 h (" + (statinIntensity(data.currentStatin, data.currentStatinDose) || "intensidad no evaluable") + ")");
+    if (isYes(data.currentEzetimibe)) list.push("Ezetimiba 10 mg / 24 h");
+    if (isYes(data.currentBempedoic)) list.push("Ácido bempedoico 180 mg / 24 h");
+    if (pc[data.currentPcsk9]) list.push(pc[data.currentPcsk9]);
+    if (isYes(data.currentInclisiran)) list.push("Inclisirán 284 mg: inicio, 3 meses y después cada 6 meses");
+    if (isYes(data.currentOther)) list.push(String(data.currentOtherText || "Otro hipolipemiante: posología por confirmar"));
+    return list;
+  }
+
+  function treatedStrategies(data, assessment, catalog) {
+    if (data.currentTreatment !== "treated" || !assessment) return [];
+    var plans = [], current = currentRegimen(data), statin = data.currentStatin && data.currentStatin !== "none";
+    var onPcsk9 = data.currentPcsk9 && data.currentPcsk9 !== "none";
+    var unknown = isYes(data.currentOther) || data.currentStatin === "other" || data.currentPcsk9 === "other";
+    var statinBlocked = ["pregnancy","breastfeeding","activeLiverDisease","statinHypersensitivity","activeMyopathy"].some(function(k){return isYes(data[k]);}) || data.statinTolerance === "complete";
+    var context = "Compruebe indicación, adherencia, tratamientos previos, interacciones, función renal y hepática, financiación y ficha técnica.";
+    function add(id, title, action, options, note, blocked) {
+      var reasons = [];
+      if (blocked && id === "add-ezetimibe") { if (isYes(data.ezetimibeHypersensitivity)) reasons.push("hipersensibilidad a ezetimiba"); if (isYes(data.breastfeeding)) reasons.push("lactancia"); }
+      if (blocked && id === "add-bempedoic") { if (isYes(data.bempedoicHypersensitivity)) reasons.push("hipersensibilidad a ácido bempedoico"); if (isYes(data.pregnancy)) reasons.push("embarazo"); if (data.currentStatin === "Simvastatina" && number(data.currentStatinDose) > 40) reasons.push("simvastatina >40 mg/día"); }
+      if (blocked && id === "add-pcsk9") reasons.push("hipersensibilidad al anticuerpo anti-PCSK9");
+      if (blocked && id === "add-inclisiran") reasons.push("hipersensibilidad a inclisirán");
+      plans.push({id:id,title:title,action:action,options:options,warning:(reasons.length ? ["Contraindicación declarada: " + reasons.join(", ") + "."] : []).concat([note || context]),blocked:!!blocked});
+    }
+    function option(name,dose,url,operation,extra) { return Object.assign({name:name,dose:dose,url:url,operation:operation},extra || {}); }
+    var currentStatinReason = statin && data.currentStatin !== "other" ? medicationBlockReason(data,{name:data.currentStatin,dose:String(data.currentStatinDose)}) : null;
+    if (statin && statinBlocked) currentStatinReason = "Se ha declarado una contraindicación o intolerancia completa a estatinas mientras figura una estatina en el tratamiento actual.";
+    if (currentStatinReason) {
+      add("review-contraindication", "Revisar el tratamiento actual", "Revisar", [option("Tratamiento actual", current.join(" + "), "", "revisar")], currentStatinReason + " Conciliar y valorar el tratamiento antes de proponer intensificación.");
+      add("specialist", "Valorar derivación especializada", "Revisar", [option("Tratamiento actual", current.join(" + "), "", "revisar")], "Revise contraindicación, tolerancia y alternativas individualmente.");
+      return plans;
+    }
+    if (assessment.absoluteGoal && assessment.baselineGoal !== false) {
+      add("maintain", "Mantener y revisar", "Mantener", [option("Tratamiento actual", current.join(" + "), "", "mantener")], assessment.baselineGoal === null ? "Objetivo absoluto alcanzado; no puede comprobarse la reducción porcentual sin cLDL basal." : "Objetivo alcanzado; individualice el seguimiento y revise tolerancia.");
+      if (data.adherence === "no") add("adherence", "Revisar adherencia", "Optimizar", [option("Tratamiento actual", current.join(" + "), "", "mantener")], "Explore barreras y revise el tratamiento declarado aunque la cifra actual esté en objetivo.");
+      if (data.treatmentStable !== "yes") add("followup", "Confirmar respuesta y seguimiento", "Reevaluar", [option("Tratamiento actual", current.join(" + "), "", "mantener")], "Confirme el intervalo desde el último cambio y el momento adecuado para el control analítico.");
+      return plans;
+    }
+    if (data.adherence !== "yes") add("adherence", "Revisar adherencia", "Optimizar", [option("Tratamiento actual", current.join(" + "), "", "mantener")], "Identifique barreras, adherencia y causas secundarias antes de atribuir falta de respuesta al fármaco.");
+    if (data.treatmentStable !== "yes") add("followup", "Revisar respuesta y analítica", "Reevaluar", [option("Tratamiento actual", current.join(" + "), "", "mantener")], "Revise el intervalo desde el último ajuste. La guía recomienda control habitual a las 4–6 semanas; un síndrome coronario agudo puede requerir intensificación precoz.");
+    if (unknown) {
+      add("specialist", "Conciliar tratamiento y valorar derivación", "Revisar", [option("Tratamiento actual", current.join(" + "), "", "mantener")], "Hay un tratamiento no caracterizado: confirme componentes y dosis para evitar duplicidades antes de proponer modificaciones.");
+      return plans;
+    }
+    var statinOptions = catalog.filter(function(s){return ["low-statin","moderate-statin","high-statin"].includes(s.id);}).reduce(function(a,s){return a.concat(s.options);}, []);
+    if (statin && !statinBlocked && data.maxTolerated === "no" && data.statinTolerance !== "partial") {
+      var stronger = statinOptions.filter(function(o){return o.name === data.currentStatin && parseFloat(o.dose) > number(data.currentStatinDose);}).map(function(o){return Object.assign({},o,{operation:"incrementar"});});
+      if (stronger.length) add("increase-statin", "Incrementar la dosis de la estatina", "Incrementar", stronger, "Sustituye la dosis actual, no se añade otra estatina. La reducción adicional no se estima con precisión; " + context);
+    }
+    var currentInteraction = statin && ((root.LipiMedData && root.LipiMedData.interactionRules) || []).some(function(rule){return rule.ingredient === data.currentStatin && (data.interactingDrugs || []).includes(rule.drug);});
+    if (!statinBlocked && (data.statinTolerance === "partial" || currentInteraction || (!statin && data.statinTolerance !== "unknown"))) {
+      var switchOptions = statinOptions.filter(function(o){return o.name !== data.currentStatin;}).map(function(o){return Object.assign({},o,{operation:statin ? "sustituir" : "añadir"});});
+      if (switchOptions.length) add("switch-statin", statin ? "Valorar cambio de estatina" : "Valorar una estatina tolerable", statin ? "Sustituir" : "Añadir", switchOptions, "Revise tratamientos probados y tolerancia. No se calcula una reducción incremental fiable; " + context);
+    }
+    if (!isYes(data.currentEzetimibe)) {
+      var ezeBlocked = isYes(data.ezetimibeHypersensitivity) || isYes(data.breastfeeding);
+      var canEstimate = statin && data.currentStatin !== "other" && data.adherence === "yes" && data.treatmentStable === "yes" && !isYes(data.currentBempedoic) && !onPcsk9 && !isYes(data.currentInclisiran);
+      add("add-ezetimibe", "Valorar añadir ezetimiba", "Añadir", [option("Ezetimiba","10 mg por vía oral cada 24 h","https://cima.aemps.es/cima/dochtml/ft/91394/FT_91394.html","añadir",{incrementalReduction:canEstimate ? 23 : null})], (isYes(data.ezetimibeLiver) ? "No recomendada en insuficiencia hepática moderada o grave. " : "") + (isYes(data.pregnancy) ? "Embarazo: consulte la ficha y valore el balance beneficio-riesgo. " : "") + "En combinación con estatina se muestra, cuando procede, una media orientativa de reducción adicional; respuesta individual variable. " + context, ezeBlocked);
+    }
+    if (!isYes(data.currentBempedoic)) {
+      var bempBlocked = isYes(data.bempedoicHypersensitivity) || isYes(data.pregnancy) || (data.currentStatin === "Simvastatina" && number(data.currentStatinDose) > 40);
+      var bempNote = "Valore su indicación según riesgo, estatina tolerada y ficha técnica; la reducción adicional no se estima con precisión. ";
+      if (data.currentStatin === "Simvastatina") bempNote += "Con simvastatina la ficha limita habitualmente a 20 mg/día; 40 mg solo en los supuestos excepcionales descritos. ";
+      if (isYes(data.gout)) bempNote += "Precaución por gota o hiperuricemia. ";
+      if (isYes(data.breastfeeding)) bempNote += "Lactancia: valore beneficio-riesgo según ficha técnica. ";
+      add("add-bempedoic", "Valorar ácido bempedoico", "Añadir", [option("Ácido bempedoico","180 mg por vía oral cada 24 h","https://cima.aemps.es/cima/dochtml/ft/1201425002/FT_1201425002.html","añadir")], bempNote + context, bempBlocked);
+    }
+    if (!onPcsk9 && !isYes(data.currentInclisiran)) {
+      add("add-pcsk9", "Valorar anticuerpo anti-PCSK9", "Añadir", [option("Evolocumab","140 mg subcutáneo cada 2 semanas","https://cima.aemps.es/cima/dochtml/ft/1151016002/FT_1151016002.html","añadir"),option("Evolocumab","420 mg subcutáneo una vez al mes","https://cima.aemps.es/cima/dochtml/ft/1151016002/FT_1151016002.html","añadir"),option("Alirocumab","75 mg subcutáneo cada 2 semanas","https://cima.aemps.es/cima/dochtml/ft/1151031002/FT_1151031002.html","añadir"),option("Alirocumab","150 mg subcutáneo cada 2 semanas","https://cima.aemps.es/cima/dochtml/ft/1151031002/FT_1151031002.html","añadir"),option("Alirocumab","300 mg subcutáneo cada 4 semanas","https://cima.aemps.es/cima/dochtml/ft/1151031002/FT_1151031002.html","añadir")], (isYes(data.pregnancy) || isYes(data.breastfeeding) ? "Embarazo o lactancia: valore necesidad y riesgo con la ficha técnica. " : "") + "Revise criterios clínicos, autorización y financiación; la reducción adicional no se cuantifica en esta combinación. " + context, isYes(data.pcsk9Hypersensitivity));
+      add("add-inclisiran", "Valorar inclisirán", "Añadir", [option("Inclisirán","284 mg subcutáneo al inicio, a los 3 meses y después cada 6 meses","https://cima.aemps.es/cima/dochtml/ft/1201494001/FT_1201494001.html","añadir")], (isYes(data.pregnancy) ? "Es preferible evitarlo en el embarazo. " : "") + (isYes(data.breastfeeding) ? "Lactancia: valore la interrupción de lactancia o tratamiento según beneficio-riesgo. " : "") + "Confirme indicación, seguridad individual, evidencia de resultados cardiovasculares y financiación; la reducción adicional no se cuantifica. " + context, isYes(data.inclisiranHypersensitivity));
+    }
+    add("specialist", "Valorar derivación especializada", "Revisar", [option("Tratamiento actual", current.join(" + "), "", "mantener")], "Especialmente ante intolerancia compleja, sospecha de hipercolesterolemia familiar, interacciones o persistencia fuera de objetivo pese a tratamiento optimizado.");
+    plans.forEach(function (plan) {
+      if (["incrementar","sustituir","añadir"].includes(plan.action.toLowerCase()) && (data.adherence !== "yes" || data.treatmentStable !== "yes")) plan.warning.unshift("Antes de intensificar, revise adherencia y tiempo desde el ajuste; individualice el momento en contextos agudos como síndrome coronario agudo.");
+      plan.options = plan.options.map(function (item) {
+        var blocked = plan.blocked || (item.operation !== "mantener" && medicationBlocked(data,item));
+        return Object.assign({},item,{blocked:blocked});
+      });
+      if (plan.options.some(function(o){return /statina/.test(o.name);}) && ["olderAge","renalModerate","renalSevere","hypothyroidism","alcoholExcess","inheritedMuscle","myopathyHistory","priorLiverDisease"].some(function(key){return isYes(data[key]);})) plan.warning.push("Precaución: factores predisponentes declarados; revise dosis, función renal y tolerancia de la estatina concreta.");
+      if (isYes(data.currentBempedoic) && plan.options.some(function(o){return o.name === "Simvastatina";})) plan.warning.push("Con ácido bempedoico la dosis de simvastatina se limita habitualmente a 20 mg al día; 40 mg solo en los supuestos excepcionales de la ficha técnica.");
+      if (plan.options.length && plan.options.every(function(o){return o.blocked;})) { plan.blocked = true; if (!plan.warning.some(function(w){return w.indexOf("Contraindicación") === 0;})) plan.warning.push(plan.options.map(function(o){return medicationBlockReason(data,o);}).filter(Boolean).join(" ")); }
+    });
+    return plans;
   }
   function reductionBand(percentage) {
     var value = number(percentage);
@@ -139,22 +268,40 @@
     return 100*(1-Math.exp(-Math.exp(scale[0]+scale[1]*(Math.log(-Math.log(baseline))+x))));
   }
 
-  function medicationBlocked(data, medication) {
+  function knownConcomitantIds(data) {
+    if (data.currentTreatment !== "treated") return [];
+    var ids = [];
+    if (data.currentStatin && data.currentStatin !== "none") {
+      ids.push("estatinas");
+      if (data.currentStatin === "Simvastatina") ids.push(number(data.currentStatinDose) > 40 ? "simvaover40" : "simva40");
+      if (["Atorvastatina", "Pravastatina", "Rosuvastatina"].includes(data.currentStatin)) ids.push("estatinas-no-simva");
+    }
+    if (isYes(data.currentEzetimibe)) ids.push("ezetimiba");
+    return ids;
+  }
+  function medicationBlockReason(data, medication) {
     var name = medication.name;
-    if (isYes(data.glecaprevir) && name.indexOf("Atorvastatina") >= 0) return true;
+    if (data.specificStatinHypersensitivity && name.indexOf(data.specificStatinHypersensitivity) >= 0) return "Hipersensibilidad declarada a " + data.specificStatinHypersensitivity + ".";
+    if (isYes(data.currentBempedoic) && name.indexOf("Simvastatina") >= 0 && parseFloat(medication.dose) > 40) return "Simvastatina >40 mg/día está contraindicada con ácido bempedoico.";
+    if (isYes(data.glecaprevir) && name.indexOf("Atorvastatina") >= 0) return "Atorvastatina está contraindicada con glecaprevir/pibrentasvir.";
     if (name.indexOf("Rosuvastatina") >= 0) {
-      if (isYes(data.renalSevere)) return true;
+      if (isYes(data.renalSevere)) return "Rosuvastatina contraindicada con aclaramiento de creatinina <30 mL/min.";
       var dose = parseFloat(medication.dose);
-      if (dose === 40 && ["renalModerate", "renalSevere", "hypothyroidism", "alcoholExcess", "inheritedMuscle", "myopathyHistory"].some(function (key) { return isYes(data[key]); })) return true;
+      if (dose === 40 && ["renalModerate", "renalSevere", "hypothyroidism", "alcoholExcess", "inheritedMuscle", "myopathyHistory"].some(function (key) { return isYes(data[key]); })) return "Rosuvastatina 40 mg: situación predisponente declarada en la ficha técnica.";
     }
     var rules = (root.LipiMedData && root.LipiMedData.interactionRules) || [];
-    var selectedDrugs = data.interactingDrugs || [];
-    if (rules.some(function (rule) {
+    var selectedDrugs = (data.interactingDrugs || []).concat(knownConcomitantIds(data));
+    var match = rules.find(function (rule) {
       if (!selectedDrugs.includes(rule.drug) || name.toLowerCase().indexOf(rule.ingredient.toLowerCase()) < 0) return false;
       return rule.severity === "contraindicada" || (rule.maxDose && parseFloat(medication.dose) > rule.maxDose);
-    })) return true;
-    return false;
+    });
+    if (match) {
+      var drug = ((root.LipiMedData && root.LipiMedData.interactionDrugs) || []).find(function(item){return item.id === match.drug;});
+      return "Interacción con " + (drug ? drug.label : match.drug) + ": " + match.advice;
+    }
+    return null;
   }
+  function medicationBlocked(data, medication) { return !!medicationBlockReason(data, medication); }
 
   function reachesLdlTarget(assessment, reduction) {
     var estimate = assessment.current * (1 - reduction / 100);
@@ -173,7 +320,16 @@
       var includesBempedoic = strategy.id.indexOf("bempedoic") >= 0;
       var blocked = (statinStrategy && statinContraindicated) || (includesEzetimibe && (isYes(data.ezetimibeHypersensitivity) || isYes(data.breastfeeding))) || (includesBempedoic && (isYes(data.bempedoicHypersensitivity) || isYes(data.pregnancy))) || (strategy.id === "pcsk9" && isYes(data.pcsk9Hypersensitivity));
       var warning = [];
-      if (blocked) warning.push("Contraindicación declarada: revise la ficha técnica de cada componente.");
+      if (blocked) {
+        var reasons = [];
+        if (statinStrategy && statinContraindicated) [ ["pregnancy","embarazo"], ["breastfeeding","lactancia"], ["activeLiverDisease","hepatopatía activa o transaminasas elevadas"], ["statinHypersensitivity","hipersensibilidad a estatinas"], ["activeMyopathy","miopatía activa"] ].forEach(function(pair){if(isYes(data[pair[0]])) reasons.push(pair[1]);});
+        if (includesEzetimibe && isYes(data.ezetimibeHypersensitivity)) reasons.push("hipersensibilidad a ezetimiba");
+        if (includesEzetimibe && isYes(data.breastfeeding)) reasons.push("lactancia");
+        if (includesBempedoic && isYes(data.bempedoicHypersensitivity)) reasons.push("hipersensibilidad a ácido bempedoico");
+        if (includesBempedoic && isYes(data.pregnancy)) reasons.push("embarazo");
+        if (strategy.id === "pcsk9" && isYes(data.pcsk9Hypersensitivity)) reasons.push("hipersensibilidad al anticuerpo anti-PCSK9");
+        warning.push("Contraindicación o situación para no iniciar declarada: " + reasons.join(", ") + ".");
+      }
       if (statinStrategy && statinCaution && !blocked) warning.push("Precaución: se han señalado factores predisponentes. Revise la estatina, la dosis, la función renal y la necesidad de controles según su ficha técnica.");
       if (statinStrategy && isYes(data.glecaprevir)) warning.push("Atorvastatina contraindicada con glecaprevir/pibrentasvir; revise interacciones de cada alternativa.");
       if (strategy.id.indexOf("bempedoic") >= 0 && isYes(data.gout)) warning.push("Precaución: antecedente de hiperuricemia o gota declarado.");
@@ -185,7 +341,7 @@
       if ((data.interactingDrugs || []).length) warning.push("Medicación concomitante indicada: revise las interacciones por fármaco y dosis antes de seleccionar.");
       if (strategy.warnings) warning = warning.concat(strategy.warnings);
       var eligible = blocked ? [] : strategy.options.filter(function (option) { return !medicationBlocked(data, option); });
-      if (!blocked && !eligible.length) { blocked = true; warning.push("No hay posologías disponibles con las contraindicaciones declaradas."); }
+      if (!blocked && !eligible.length) { blocked = true; warning.push("No hay posologías disponibles: " + strategy.options.map(function(option){return medicationBlockReason(data,option);}).filter(Boolean).join(" ")); }
       var doseReductions = eligible.map(function (option) { return typeof option.reduction === "number" ? option.reduction : strategy.reduction; });
       var strongest = doseReductions.length ? Math.max.apply(null, doseReductions) : null;
       var expectedRaw = canSimulate && strongest !== null ? assessment.current * (1 - strongest / 100) : null;
@@ -222,7 +378,7 @@
     return "G5";
   }
 
-  var api = { targets: targets, classifyRisk: classifyRisk, ldlAssessment: ldlAssessment, availableStrategies: availableStrategies, medicationBlocked: medicationBlocked, reachesLdlTarget: reachesLdlTarget, projectedLdl: projectedLdl, reductionBand: reductionBand, score2: score2, score2op: score2op, score2diabetes: score2diabetes, calculateEgfr2021: calculateEgfr2021, egfrCategory: egfrCategory };
+  var api = { targets: targets, classifyRisk: classifyRisk, ldlAssessment: ldlAssessment, availableStrategies: availableStrategies, medicationBlocked: medicationBlocked, medicationBlockReason:medicationBlockReason, knownConcomitantIds:knownConcomitantIds, reachesLdlTarget: reachesLdlTarget, projectedLdl: projectedLdl, reductionBand: reductionBand, score2: score2, score2op: score2op, score2diabetes: score2diabetes, calculateEgfr2021: calculateEgfr2021, egfrCategory: egfrCategory, statinIntensity:statinIntensity, responseAssessment:responseAssessment, initialIndication:initialIndication, currentRegimen:currentRegimen, treatedStrategies:treatedStrategies };
   root.LipiMedClinical = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);

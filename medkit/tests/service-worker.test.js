@@ -24,7 +24,7 @@ const cache = {
 const deleted = [];
 const caches = {
   async open() { return cache; },
-  async keys() { return ["camaco-medkit-v13", "camaco-medkit-v14", "unrelated-cache"]; },
+  async keys() { return ["camaco-medkit-v14", "camaco-medkit-v15", "unrelated-cache"]; },
   async delete(key) { deleted.push(key); }
 };
 const self = {location:{origin},clients:{async claim(){claimed = true;}},addEventListener(name, fn){handlers[name] = fn;}};
@@ -41,7 +41,7 @@ vm.runInNewContext(fs.readFileSync(path.join(root, "sw.js"), "utf8"), {
   handlers.activate({waitUntil(promise){running = promise;}});
   await running;
   assert(claimed);
-  assert.deepEqual(deleted, ["camaco-medkit-v13"]);
+  assert.deepEqual(deleted, ["camaco-medkit-v14"]);
   async function request(url, method = "GET") {
     let response;
     handlers.fetch({request:{url,method},respondWith(promise){response = promise;}});

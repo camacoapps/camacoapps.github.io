@@ -82,6 +82,14 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible { 
 .dose-actions { display:flex; flex-direction:column; align-items:flex-start; }.interaction-dose-button { color:#fff; background:#a82032; }.interaction-dose-button:hover { color:#fff; background:#811625; }
 @media(max-width:560px) { .dose-actions { align-items:stretch; } }
 .interaction-list { display:grid; gap:.8rem; margin:1rem 0; }.interaction-row { padding:.65rem; border:1px solid var(--line); border-radius:.7rem; }.interaction-result { margin:.4rem 0; padding:.65rem; border-left:5px solid #64748b; border-radius:.4rem; background:var(--surface-soft); font-size:.83rem; }.interaction-result p { margin:.25rem 0; }.interaction-result a { font-weight:700; }.interaction-sin-relevancia { border-color:#21835b; }.interaction-leve { border-color:#76a641; }.interaction-moderada { border-color:#d19a19; }.interaction-ajuste { border-color:#d57111; }.interaction-grave { border-color:#c94c27; }.interaction-contraindicada { border-color:#b51d37; background:var(--red-soft); }.interaction-no-evaluada { border-color:#6e7c84; }
+.bar-fill.bar-caution { background:#bc7817; }
+.therapy-status { display:inline-block; padding:.25rem .55rem; border-radius:.45rem; color:var(--ink); background:var(--surface-soft); font-size:.8rem; font-weight:750; }
+.therapy-sufficient .therapy-status { color:#126344; background:#dff5e8; }
+.therapy-caution .therapy-status { color:#713c00; background:#ffedcd; }
+.therapy-contraindicated .therapy-status { color:#981d36; background:#ffe5e9; }
+:root[data-theme="dark"] .therapy-sufficient .therapy-status { color:#b5efca; background:#194a35; }
+:root[data-theme="dark"] .therapy-caution .therapy-status { color:#ffdc9b; background:#4d3518; }
+:root[data-theme="dark"] .therapy-contraindicated .therapy-status { color:#ffcad2; background:#572632; }
 @media (max-width:850px) {
   input:not([type="checkbox"]):not([type="radio"]), select, textarea { font-size:16px; }
   .input-with-unit input { min-width:0; flex:1 1 auto; }

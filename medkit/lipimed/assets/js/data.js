@@ -2,7 +2,7 @@
   "use strict";
 
   root.LipiMedData = {
-    clinicalVersion: "0.6.0",
+    clinicalVersion: "0.7.0",
     clinicalReview: "26-12-2026",
     references: {
       sec2025: "SEC. Actualización 2025 de la Guía ESC 2019 sobre el manejo de las dislipemias.",
@@ -257,4 +257,6 @@
   add("Ácido bempedoico","metformina","sin-relevancia","La ficha no observó un efecto farmacocinético ni farmacodinámico en el estudio citado.","bemp");
   add("Ácido bempedoico","anticonceptivos","sin-relevancia","La ficha no observó un efecto farmacocinético en el estudio con noretisterona y etinilestradiol.","bemp");
   add("Evolocumab","estatinas","sin-relevancia","En los ensayos, el cambio de aclaramiento no afectó al efecto lipídico; no se exige ajustar la dosis de estatina por esa asociación.","evo");
+  d.interactionRules.push({ingredient:"Inclisirán",drug:"estatinas",severity:"sin-relevancia",advice:"Con datos limitados, la ficha no espera interacciones clínicamente significativas con estatinas.",source:"https://cima.aemps.es/cima/dochtml/ft/1201494001/FT_1201494001.html"});
+  ["estatinas","ezetimiba","fenofibrato"].forEach(function(id) { d.interactionRules.push({ingredient:"Alirocumab",drug:id,severity:"sin-relevancia",advice:"La ficha describe menor exposición a alirocumab; la reducción de cLDL se mantiene durante el intervalo al administrarlo cada dos semanas.",source:"https://cima.aemps.es/cima/dochtml/ft/1151031002/FT_1151031002.html"}); });
 })(typeof window !== "undefined" ? window : globalThis);
