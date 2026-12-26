@@ -2,7 +2,7 @@
   "use strict";
 
   root.LipiMedData = {
-    clinicalVersion: "0.7.2",
+    clinicalVersion: "0.8.0",
     clinicalReview: "26-12-2026",
     references: {
       sec2025: "SEC. Actualización 2025 de la Guía ESC 2019 sobre el manejo de las dislipemias.",

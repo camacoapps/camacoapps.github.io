@@ -190,58 +190,69 @@
     }
     if (assessment.absoluteGoal && assessment.baselineGoal !== false) {
       add("maintain", "Mantener y revisar", "Mantener", [option("Tratamiento actual", current.join(" + "), "", "mantener")], assessment.baselineGoal === null ? "Objetivo absoluto alcanzado; no puede comprobarse la reducción porcentual sin cLDL basal." : "Objetivo alcanzado; individualice el seguimiento y revise tolerancia.");
-      if (data.adherence === "no") add("adherence", "Revisar adherencia", "Optimizar", [option("Tratamiento actual", current.join(" + "), "", "mantener")], "Explore barreras y revise el tratamiento declarado aunque la cifra actual esté en objetivo.");
-      if (data.treatmentStable !== "yes") add("followup", "Confirmar respuesta y seguimiento", "Reevaluar", [option("Tratamiento actual", current.join(" + "), "", "mantener")], "Confirme el intervalo desde el último cambio y el momento adecuado para el control analítico.");
       return plans;
     }
-    if (data.adherence !== "yes") add("adherence", "Revisar adherencia", "Optimizar", [option("Tratamiento actual", current.join(" + "), "", "mantener")], "Identifique barreras, adherencia y causas secundarias antes de atribuir falta de respuesta al fármaco.");
-    if (data.treatmentStable !== "yes") add("followup", "Revisar respuesta y analítica", "Reevaluar", [option("Tratamiento actual", current.join(" + "), "", "mantener")], "Revise el intervalo desde el último ajuste. La guía recomienda control habitual a las 4–6 semanas; un síndrome coronario agudo puede requerir intensificación precoz.");
     if (unknown) {
       add("specialist", "Conciliar tratamiento y valorar derivación", "Revisar", [option("Tratamiento actual", current.join(" + "), "", "mantener")], "Hay un tratamiento no caracterizado: confirme componentes y dosis para evitar duplicidades antes de proponer modificaciones.");
       return plans;
     }
     var statinOptions = catalog.filter(function(s){return ["low-statin","moderate-statin","high-statin"].includes(s.id);}).reduce(function(a,s){return a.concat(s.options);}, []);
+    var currentOption = statinOptions.find(function(o){return o.name === data.currentStatin && parseFloat(o.dose) === number(data.currentStatinDose);});
+    // Las potencias son medias poblacionales, no una estimación del basal del paciente.
+    var currentReduction = currentOption ? currentOption.reduction : data.currentStatin === "Pravastatina" && number(data.currentStatinDose) === 40 ? 29 : null;
+    var simpleBackground = !isYes(data.currentBempedoic) && !onPcsk9 && !isYes(data.currentInclisiran);
+    function statinProjection(o, operation) {
+      var reduction = null;
+      if (simpleBackground && typeof o.reduction === "number") {
+        if (!statin && operation === "añadir") reduction = o.reduction;
+        else if (currentReduction !== null && o.reduction >= currentReduction) reduction = (1 - (1 - o.reduction / 100) / (1 - currentReduction / 100)) * 100;
+      }
+      var reason = statin && currentReduction !== null && o.reduction < currentReduction ? "Al cambiar a una estatina de menor potencia el cLDL podría aumentar; no se muestra una reducción adicional." : "La reducción adicional no se puede estimar para esta combinación.";
+      return Object.assign({},o,{operation:operation,incrementalReduction:reduction,projectionReason:reason});
+    }
+    var simulationNote = "Simulación hipotética basada en medias: presupone adherencia, estabilidad y respuesta proporcional; la respuesta individual puede diferir. No se aplica de nuevo al cLDL actual el efecto de la dosis previa. ";
     var higherSameStatin = statinOptions.filter(function(o){return o.name === data.currentStatin && parseFloat(o.dose) > number(data.currentStatinDose);});
-    if (statin && !statinBlocked && data.maxTolerated === "no" && data.statinTolerance !== "partial") {
-      var stronger = higherSameStatin.map(function(o){return Object.assign({},o,{operation:"incrementar"});});
-      if (stronger.length) add("increase-statin", "Incrementar la dosis de la estatina", "Incrementar", stronger, "Sustituye la dosis actual, no se añade otra estatina. La reducción adicional no se estima con precisión; " + context);
+    if (statin && !statinBlocked && data.maxTolerated === "no") {
+      var stronger = higherSameStatin.map(function(o){return statinProjection(o,"incrementar");});
+      if (stronger.length) add("increase-statin", "Incrementar la dosis de la estatina", "Incrementar", stronger, "Sustituye la dosis actual, no se añade otra estatina. " + (data.statinTolerance === "partial" ? "Intolerancia parcial: confirme que la nueva dosis sea tolerable. " : "") + context);
     }
     var currentIntensity = statinIntensity(data.currentStatin, data.currentStatinDose);
     var intensityRank = {EBI:1, EMI:2, EAI:3};
     if (statin && !statinBlocked && currentIntensity && higherSameStatin.length && (!data.maxTolerated || data.maxTolerated === "unknown")) {
-      add("review-statin-dose", "Valorar si puede aumentarse la dosis actual", "Revisar", [option("Tratamiento actual", current.join(" + "), "", "revisar")], "No se conoce si la dosis actual es la máxima tolerada. Revise margen de ajuste, interacciones y tolerancia antes de modificarla.");
+      add("review-statin-dose", "Valorar si puede aumentarse la dosis actual", "Incrementar", higherSameStatin.map(function(o){return statinProjection(o,"incrementar");}), "No se conoce si la dosis actual es la máxima tolerada. Revise margen de ajuste, interacciones y tolerancia antes de modificarla. ");
     }
     if (statin && !statinBlocked && currentIntensity) {
       var higherIntensityOptions = statinOptions.filter(function(o) {
         var proposedIntensity = statinIntensity(o.name, parseFloat(o.dose));
         return o.name !== data.currentStatin && proposedIntensity && intensityRank[proposedIntensity] > intensityRank[currentIntensity];
-      }).map(function(o){return Object.assign({},o,{operation:"sustituir"});});
-      if (higherIntensityOptions.length) add("switch-stronger-statin", "Valorar otra estatina de mayor intensidad", "Sustituir", higherIntensityOptions, "Sustituye la estatina actual; no se toman ambas. Revise antes si puede ajustarse la dosis actual y valore tolerancia, contraindicaciones e interacciones. No se calcula una reducción incremental fiable; " + context);
+      }).map(function(o){return statinProjection(o,"sustituir");});
+      if (higherIntensityOptions.length) add("switch-stronger-statin", "Valorar otra estatina de mayor intensidad", "Sustituir", higherIntensityOptions, "Sustituye la estatina actual; no se toman ambas. Revise antes si puede ajustarse la dosis actual y valore tolerancia, contraindicaciones e interacciones. " + context);
     }
     var currentInteraction = statin && ((root.LipiMedData && root.LipiMedData.interactionRules) || []).some(function(rule){return rule.ingredient === data.currentStatin && (data.interactingDrugs || []).includes(rule.drug);});
     if (!statinBlocked && (data.statinTolerance === "partial" || currentInteraction || (!statin && data.statinTolerance !== "unknown"))) {
-      var switchOptions = statinOptions.filter(function(o){return o.name !== data.currentStatin && !(higherIntensityOptions || []).some(function(h){return h.name === o.name && h.dose === o.dose;});}).map(function(o){return Object.assign({},o,{operation:statin ? "sustituir" : "añadir"});});
-      if (switchOptions.length) add("switch-statin", statin ? "Valorar cambio de estatina" : "Valorar una estatina tolerable", statin ? "Sustituir" : "Añadir", switchOptions, "Revise tratamientos probados y tolerancia. No se calcula una reducción incremental fiable; " + context);
+      var switchOptions = statinOptions.filter(function(o){return o.name !== data.currentStatin && !(higherIntensityOptions || []).some(function(h){return h.name === o.name && h.dose === o.dose;});}).map(function(o){return statinProjection(o,statin ? "sustituir" : "añadir");});
+      if (switchOptions.length) add("switch-statin", statin ? "Valorar cambio de estatina" : "Valorar una estatina tolerable", statin ? "Sustituir" : "Añadir", switchOptions, "Revise tratamientos probados y tolerancia. Para un cambio a menor potencia no se muestra reducción adicional. " + context);
     }
     if (!isYes(data.currentEzetimibe)) {
       var ezeBlocked = isYes(data.ezetimibeHypersensitivity) || isYes(data.breastfeeding);
-      var canEstimate = statin && data.currentStatin !== "other" && data.adherence === "yes" && data.treatmentStable === "yes" && !isYes(data.currentBempedoic) && !onPcsk9 && !isYes(data.currentInclisiran);
+      var canEstimate = statin && data.currentStatin !== "other" && simpleBackground;
       add("add-ezetimibe", "Valorar añadir ezetimiba", "Añadir", [option("Ezetimiba","10 mg por vía oral cada 24 h","https://cima.aemps.es/cima/dochtml/ft/91394/FT_91394.html","añadir",{incrementalReduction:canEstimate ? 23 : null})], (isYes(data.ezetimibeLiver) ? "No recomendada en insuficiencia hepática moderada o grave. " : "") + (isYes(data.pregnancy) ? "Embarazo: consulte la ficha y valore el balance beneficio-riesgo. " : "") + "En combinación con estatina se muestra, cuando procede, una media orientativa de reducción adicional; respuesta individual variable. " + context, ezeBlocked);
     }
     if (!isYes(data.currentBempedoic)) {
       var bempBlocked = isYes(data.bempedoicHypersensitivity) || isYes(data.pregnancy) || (data.currentStatin === "Simvastatina" && number(data.currentStatinDose) > 40);
-      var bempNote = "Valore su indicación según riesgo, estatina tolerada y ficha técnica; la reducción adicional no se estima con precisión. ";
+      var bempNote = "Valore su indicación según riesgo, estatina tolerada y ficha técnica. ";
       if (data.currentStatin === "Simvastatina") bempNote += "Con simvastatina la ficha limita habitualmente a 20 mg/día; 40 mg solo en los supuestos excepcionales descritos. ";
       if (isYes(data.gout)) bempNote += "Precaución por gota o hiperuricemia. ";
       if (isYes(data.breastfeeding)) bempNote += "Lactancia: valore beneficio-riesgo según ficha técnica. ";
-      add("add-bempedoic", "Valorar ácido bempedoico", "Añadir", [option("Ácido bempedoico","180 mg por vía oral cada 24 h","https://cima.aemps.es/cima/dochtml/ft/1201425002/FT_1201425002.html","añadir")], bempNote + context, bempBlocked);
+      add("add-bempedoic", "Valorar ácido bempedoico", "Añadir", [option("Ácido bempedoico","180 mg por vía oral cada 24 h","https://cima.aemps.es/cima/dochtml/ft/1201425002/FT_1201425002.html","añadir",{incrementalReduction:statin && !onPcsk9 && !isYes(data.currentInclisiran) ? 18 : (!statin && ["partial","complete"].includes(data.statinTolerance) && isYes(data.currentEzetimibe) && !onPcsk9 && !isYes(data.currentInclisiran) ? 23.5 : null)})], bempNote + context, bempBlocked);
     }
     if (!onPcsk9 && !isYes(data.currentInclisiran)) {
-      add("add-pcsk9", "Valorar anticuerpo anti-PCSK9", "Añadir", [option("Evolocumab","140 mg subcutáneo cada 2 semanas","https://cima.aemps.es/cima/dochtml/ft/1151016002/FT_1151016002.html","añadir"),option("Evolocumab","420 mg subcutáneo una vez al mes","https://cima.aemps.es/cima/dochtml/ft/1151016002/FT_1151016002.html","añadir"),option("Alirocumab","75 mg subcutáneo cada 2 semanas","https://cima.aemps.es/cima/dochtml/ft/1151031002/FT_1151031002.html","añadir"),option("Alirocumab","150 mg subcutáneo cada 2 semanas","https://cima.aemps.es/cima/dochtml/ft/1151031002/FT_1151031002.html","añadir"),option("Alirocumab","300 mg subcutáneo cada 4 semanas","https://cima.aemps.es/cima/dochtml/ft/1151031002/FT_1151031002.html","añadir")], (isYes(data.pregnancy) || isYes(data.breastfeeding) ? "Embarazo o lactancia: valore necesidad y riesgo con la ficha técnica. " : "") + "Revise criterios clínicos, autorización y financiación; la reducción adicional no se cuantifica en esta combinación. " + context, isYes(data.pcsk9Hypersensitivity));
-      add("add-inclisiran", "Valorar inclisirán", "Añadir", [option("Inclisirán","284 mg subcutáneo al inicio, a los 3 meses y después cada 6 meses","https://cima.aemps.es/cima/dochtml/ft/1201494001/FT_1201494001.html","añadir")], (isYes(data.pregnancy) ? "Es preferible evitarlo en el embarazo. " : "") + (isYes(data.breastfeeding) ? "Lactancia: valore la interrupción de lactancia o tratamiento según beneficio-riesgo. " : "") + "Confirme indicación, seguridad individual, evidencia de resultados cardiovasculares y financiación; la reducción adicional no se cuantifica. " + context, isYes(data.inclisiranHypersensitivity));
+      add("add-pcsk9", "Valorar anticuerpo anti-PCSK9", "Añadir", [option("Evolocumab","140 mg subcutáneo cada 2 semanas","https://cima.aemps.es/cima/dochtml/ft/1151016002/FT_1151016002.html","añadir",{incrementalReduction:statin && !isYes(data.currentBempedoic) ? 59 : null}),option("Evolocumab","420 mg subcutáneo una vez al mes","https://cima.aemps.es/cima/dochtml/ft/1151016002/FT_1151016002.html","añadir",{incrementalReduction:statin && !isYes(data.currentBempedoic) ? 59 : null}),option("Alirocumab","75 mg subcutáneo cada 2 semanas","https://cima.aemps.es/cima/dochtml/ft/1151031002/FT_1151031002.html","añadir",{incrementalReduction:statin && !isYes(data.currentBempedoic) ? 47 : null}),option("Alirocumab","150 mg subcutáneo cada 2 semanas","https://cima.aemps.es/cima/dochtml/ft/1151031002/FT_1151031002.html","añadir",{incrementalReduction:statin && !isYes(data.currentBempedoic) ? 63 : null}),option("Alirocumab","300 mg subcutáneo cada 4 semanas","https://cima.aemps.es/cima/dochtml/ft/1151031002/FT_1151031002.html","añadir",{incrementalReduction:statin && !isYes(data.currentBempedoic) ? 55 : null})], (isYes(data.pregnancy) || isYes(data.breastfeeding) ? "Embarazo o lactancia: valore necesidad y riesgo con la ficha técnica. " : "") + "Revise criterios clínicos, autorización y financiación. Las cifras son medias de estudios y varían entre pacientes y pautas. " + context, isYes(data.pcsk9Hypersensitivity));
+      add("add-inclisiran", "Valorar inclisirán", "Añadir", [option("Inclisirán","284 mg subcutáneo al inicio, a los 3 meses y después cada 6 meses","https://cima.aemps.es/cima/dochtml/ft/1201494001/FT_1201494001.html","añadir",{incrementalReduction:statin && !isYes(data.currentBempedoic) ? 50 : null})], (isYes(data.pregnancy) ? "Es preferible evitarlo en el embarazo. " : "") + (isYes(data.breastfeeding) ? "Lactancia: valore la interrupción de lactancia o tratamiento según beneficio-riesgo. " : "") + "Confirme indicación, seguridad individual, evidencia de resultados cardiovasculares y financiación. Las cifras son medias de estudios. " + context, isYes(data.inclisiranHypersensitivity));
     }
     add("specialist", "Valorar derivación especializada", "Revisar", [option("Tratamiento actual", current.join(" + "), "", "mantener")], "Especialmente ante intolerancia compleja, sospecha de hipercolesterolemia familiar, interacciones o persistencia fuera de objetivo pese a tratamiento optimizado.");
     plans.forEach(function (plan) {
+      if (plan.options.some(function(o){return typeof o.incrementalReduction === "number";})) plan.warning.unshift(simulationNote + "Si la adherencia o el tiempo desde el ajuste son insuficientes, la simulación no permite predecir la respuesta individual.");
       if (["incrementar","sustituir","añadir"].includes(plan.action.toLowerCase()) && (data.adherence !== "yes" || data.treatmentStable !== "yes")) plan.warning.unshift("Antes de intensificar, revise adherencia y tiempo desde el ajuste; individualice el momento en contextos agudos como síndrome coronario agudo.");
       plan.options = plan.options.map(function (item) {
         var blocked = plan.blocked || (item.operation !== "mantener" && medicationBlocked(data,item));

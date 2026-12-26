@@ -316,6 +316,28 @@ action("go-step",{step:"1"}); action("go-step",{step:"2"}); action("go-step",{st
 field("safetyReviewed",true,"checkbox"); next();
 assert.ok(!content().includes("añadir ezetimiba"));
 
+// La dosis previa se sustituye y la simulación solo añade el efecto incremental.
+action("confirm-reset"); action("start");
+field("currentTreatment","treated"); field("currentStatin","Simvastatina"); field("currentStatinDose","10");
+field("ldlCurrent","150"); field("adherence","unknown"); field("treatmentStable","unknown"); field("maxTolerated","unknown"); next();
+field("ascvd","no"); field("diabetesType","none"); field("ckdConfirmed","no"); field("familialHypercholesterolemia","no"); next();
+field("recordedRisk","moderate"); next(); next();
+field("safetyReviewed",true,"checkbox"); next();
+assert.ok(content().includes("Recordatorios"));
+assert.ok(!content().includes('data-id="adherence"'));
+assert.ok(!content().includes('data-id="followup"'));
+assert.ok(content().includes("Valorar si puede aumentarse la dosis actual"));
+const switchCard = content().match(/<article class="bar-row therapy-[\s\S]*?Valorar otra estatina de mayor intensidad[\s\S]*?<\/article>/);
+assert(switchCard && switchCard[0].includes("Podría alcanzar el umbral"));
+action("select-strategy",{id:"review-statin-dose"});
+assert.ok(content().includes("20 mg por vía oral cada 24 h"));
+assert.ok(content().includes("LDL estimado ≈139.7"));
+assert.ok(content().includes("Simulación hipotética"));
+action("select-dose",{index:"0"});
+assert.ok(content().includes("139.7 mg/dL (simulación orientativa)"));
+assert.ok(content().includes("Simvastatina · 20 mg"));
+assert.ok(!content().includes("Tratamiento final propuesto:</strong> Simvastatina 10 mg"));
+
 // Sin antecedentes determinantes, se solicita solo una categoría conocida.
 action("confirm-reset"); action("start");
 field("currentTreatment","treated"); field("currentStatin","none"); field("currentPcsk9","none");
